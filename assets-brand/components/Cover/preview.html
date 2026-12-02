@@ -1,0 +1,48 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Getin</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--appBackground); color:var(--ink); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; width:960px; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .green { fill:var(--getinGreen); }
+  .mint { fill:var(--getinSecondaryMint); }
+  .blue { fill:var(--getinBlue); }
+  .aqua { fill:var(--getinAqua); }
+  .dot { fill:var(--appBackground); }
+  .blk { rx:var(--radius-lg); }
+  .tab { rx:var(--radius-xs); }
+  .words { position:absolute; left:var(--space-6); bottom:var(--space-6); max-width:440px; }
+  .name { margin:0; font-size:120px; line-height:.92; font-weight:700; letter-spacing:-.01em; color:var(--ink); }
+  .tag { margin:var(--space-2) 0 0 6px; font-size:14px; line-height:20px; color:var(--inkMuted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      getinGreen 168×280 bled off the top (the brand, largest) · getinSecondaryMint 120×144 · getinBlue 176×192 bleeding off the right edge · getinAqua 120×24 tab once — ≈40% of 960×288
+  arrangement one tall green slab with satellites, bottoms on one line space-6 (24px) above the edge, space-4 (16px) gutters; the aqua tab sits space-4 above the mint block
+  pattern     dot grid — the semaphore dot (semaphore-dot, 12px) at a space-6 (24px) pitch, cut from the green slab in appBackground: the semaphore table is the screen people know Getin by
+  scales      space-4 16 · space-6 24 · semaphore-dot 12 · radius-lg 8 · radius-xs 2
+-->
+<rect class="green blk" x="0" y="-16" width="168" height="280"/>
+<rect class="mint blk" x="184" y="120" width="120" height="144"/>
+<rect class="aqua tab" x="184" y="80" width="120" height="24"/>
+<rect class="blue blk" x="320" y="72" width="176" height="192"/>
+<circle class="dot" cx="36" cy="156" r="6"/><circle class="dot" cx="60" cy="156" r="6"/><circle class="dot" cx="84" cy="156" r="6"/><circle class="dot" cx="108" cy="156" r="6"/><circle class="dot" cx="36" cy="180" r="6"/><circle class="dot" cx="60" cy="180" r="6"/><circle class="dot" cx="84" cy="180" r="6"/><circle class="dot" cx="108" cy="180" r="6"/><circle class="dot" cx="36" cy="204" r="6"/><circle class="dot" cx="60" cy="204" r="6"/><circle class="dot" cx="84" cy="204" r="6"/><circle class="dot" cx="108" cy="204" r="6"/><circle class="dot" cx="36" cy="228" r="6"/><circle class="dot" cx="60" cy="228" r="6"/><circle class="dot" cx="84" cy="228" r="6"/><circle class="dot" cx="108" cy="228" r="6"/><circle class="dot" cx="36" cy="252" r="6"/><circle class="dot" cx="60" cy="252" r="6"/><circle class="dot" cx="84" cy="252" r="6"/><circle class="dot" cx="108" cy="252" r="6"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Getin</h1>
+<p class="tag">Indicadores y desempeño de tus tiendas.</p>
+</div>
+</div>
+</body>
+</html>

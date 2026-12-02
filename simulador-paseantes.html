@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Paseantes — GetIn</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Tokens GetIn (referencias-getin/getin-brand + Manual Identidad) ===== */
+:root, [data-theme="light"] {
+  --getinGreen: #2cae79;
+  --getinBlue: #25a3ba;
+  --grisClaro: #414447;
+  --grisOscuro: #2c2f33;
+  --aqua: #70c2b5;
+  --appBackground: #ffffff;
+  --toolbarTop: #bbbcbd; --toolbarBottom: #f6f6f7;
+  --ink: #212121; --inkMuted: #666666; --fontColor: #495057;
+  --containerBackground: #efefef;
+  --dashboardBackground: #eaeaea;
+  --kpiCard: #efefef; --kpiCardAlt: #e3f0ea;
+  --kpiValue: #414447; --kpiIcon: #2cae79; --kpiLabel: #414447;
+  --borderColor: #bdbdbd; --hairline: rgba(0,0,0,.12);
+  /* canvas */
+  --plazaBg: #e0e0e0; --pasillo: #f7f7f8; --tiendaBg: #efefef;
+  --tiendaBorder: #bdbdbd; --tiendaTxt: #495057;
+  --antenaBg: #2cae79; --antenaTxt: #ffffff;
+  --deteccion: rgba(44,174,121,.25);
+  --persona: #2c2f33; --personaBorde: #414447;
+}
+[data-theme="dark"] {
+  --appBackground: #303030;
+  --toolbarTop: #2b2e33; --toolbarBottom: #4e5457;
+  --ink: #fafafa; --inkMuted: #c6c7c8; --fontColor: #495057;
+  --containerBackground: #414447;
+  --dashboardBackground: #5a5d60;
+  --kpiCard: #414447; --kpiCardAlt: #2e6f55;
+  --kpiValue: #2cae79; --kpiIcon: #fafafa; --kpiLabel: #fafafa;
+  --borderColor: rgba(255,255,255,.15); --hairline: rgba(255,255,255,.12);
+  --plazaBg: #373a3d; --pasillo: #2c2f33; --tiendaBg: #414447;
+  --tiendaBorder: rgba(255,255,255,.15); --tiendaTxt: #e2e2e2;
+  --antenaBg: #2cae79; --antenaTxt: #ffffff;
+  --deteccion: rgba(44,174,121,.35);
+  --persona: #ffffff; --personaBorde: #2cae79;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--appBackground); color: var(--ink);
+  font-family: 'Cabin', Arial, sans-serif;
+  padding-top: 56px; min-height: 100vh;
+  transition: background .25s, color .25s;
+}
+
+/* ===== Barra superior fija (toolbar 56px, degradado tokens) ===== */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 50;
+  background: linear-gradient(to bottom, var(--toolbarTop), var(--toolbarBottom));
+  box-shadow: 0 2px 4px -1px rgba(0,0,0,.2), 0 4px 5px 0 rgba(0,0,0,.14); /* elevation-4 */
+  display: flex; align-items: center; gap: 14px; padding: 0 18px;
+}
+.topbar .logo { height: 30px; display: flex; align-items: center; }
+.topbar .logo img { height: 30px; }
+.topbar .pill {
+  background: var(--getinGreen); color: #fff; border-radius: 4px;
+  padding: 4px 12px; display: flex; align-items: center;
+}
+.topbar .pill img { height: 22px; }
+.topbar .spacer { flex: 1; }
+.topbar .title { font-weight: 600; font-size: 18px; letter-spacing: 1px; color: var(--ink); }
+#btnTema {
+  height: 36px; border-radius: 18px; border: 1px solid var(--borderColor);
+  background: transparent; color: var(--ink); cursor: pointer;
+  font-family: 'Cabin', sans-serif; font-weight: 600; font-size: 13px;
+  padding: 0 16px; display: flex; align-items: center; gap: 7px;
+}
+#btnTema:hover { border-color: var(--getinGreen); color: var(--getinGreen); }
+[data-theme="dark"] .topbar .logo.direct { display: block; }
+[data-theme="dark"] .topbar .pill { display: none; }
+[data-theme="light"] .topbar .logo.direct { display: none; }
+
+/* ===== Controles ===== */
+#controls {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
+  padding: 16px 14px 6px;
+}
+button { font-family: 'Cabin', sans-serif; }
+.btn-primary {
+  background: var(--getinGreen); color: #fff; border: none;
+  padding: 9px 22px; border-radius: 28px; font-weight: 700; font-size: 14px; cursor: pointer;
+}
+.btn-secondary {
+  background: var(--containerBackground); color: var(--fontColor); border: 1px solid var(--borderColor);
+  padding: 9px 18px; border-radius: 3px; font-weight: 500; font-size: 13px; cursor: pointer;
+}
+.btn-primary:hover, .btn-secondary:hover { filter: brightness(1.08); }
+.ctl {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--containerBackground); padding: 8px 14px; border-radius: 4px; font-size: 14px;
+}
+input[type=range] { accent-color: var(--getinGreen); }
+input[type=number] {
+  width: 64px; background: var(--appBackground); color: var(--ink);
+  border: 1px solid var(--borderColor); border-radius: 3px; padding: 5px 7px; font-size: 14px;
+  font-family: 'Roboto', sans-serif;
+}
+.clock { color: var(--inkMuted); font-family: 'Roboto', sans-serif; font-weight: 500; }
+
+/* ===== Layout: panel izq | plaza | panel der ===== */
+#main {
+  display: grid; grid-template-columns: 250px minmax(0,1fr) 250px;
+  gap: 16px; padding: 8px 20px 20px; align-items: start;
+  max-width: 1500px; margin: 0 auto;
+}
+.side { display: flex; flex-direction: column; gap: 12px; }
+.kpi {
+  background: var(--kpiCard); border: 1px solid var(--borderColor); border-radius: 2px;
+  padding: 14px 16px; transition: background .25s;
+  box-shadow: 0 3px 1px -2px rgba(0,0,0,.2), 0 2px 2px 0 rgba(0,0,0,.14), 0 1px 5px 0 rgba(0,0,0,.12);
+}
+.kpi .label {
+  font-family: 'Cabin', sans-serif; font-size: 14px; color: var(--kpiLabel);
+  display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+}
+.kpi .value {
+  font-family: 'Roboto', sans-serif; font-weight: 500; font-size: 34px; color: var(--kpiValue);
+  line-height: 1.1;
+}
+.kpi .sub { font-size: 12px; color: var(--inkMuted); }
+#canvasWrap { position: relative; }
+canvas { display: block; width: 100%; height: auto; border-radius: 2px;
+  box-shadow: 0 3px 6px rgba(0,0,0,.16), 0 3px 6px rgba(0,0,0,.23); }
+
+/* Leyenda */
+#legend {
+  display: flex; gap: 16px; padding: 6px 0 14px; color: var(--inkMuted);
+  font-size: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
+}
+.sw { display:inline-block; width:12px; height:12px; border-radius:2px; margin-right:5px; vertical-align:-2px; }
+footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-size: 12px; }
+@media (max-width: 1100px) {
+  #main { grid-template-columns: 1fr; }
+  .side { flex-direction: row; flex-wrap: wrap; }
+  .kpi { flex: 1 1 200px; }
+}
+</style>
+</head>
+<body>
+<!-- Barra superior fija -->
+<div class="topbar">
+  <span class="pill"><img id="logoPill" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODMuNTMgNTguMjQiPjxkZWZzPjwvZGVmcz48dGl0bGU+TG9nb19HZXRpbl9CbGFuY29fSGVhZGVyPC90aXRsZT48cGF0aCBjbGFzcz0iYSIgZD0iTTE3OS42NCwxOC4zNWExMi4xNywxMi4xNywwLDAsMC05LTMuNDQsMTQuMzIsMTQuMzIsMCwwLDAtMTEuMzQsNC4zNWwtLjU0LTMuNDRoLTEwbC42OSw3LjMzVjU2Ljc2SDE2MXYtMjdhNi40OSw2LjQ5LDAsMCwxLDcuNTgtNS4zNmgwYy4zMi4wNSwyLjg3LjU0LDMuMjQsNC4xOFY1Ni43NWgxLjIybDQuNTcuMDVoMy4xOGMxLjcsMCwyLDAsMi4zNi0uNDFsLjM2LS4zNlYyOC42OEMxODMuNTQsMjguMjgsMTgzLjU1LDIyLjMzLDE3OS42NCwxOC4zNVoiPjwvcGF0aD48cmVjdCBjbGFzcz0iYSIgeD0iMTI4LjI2IiB5PSIxNS44MiIgd2lkdGg9IjExLjM1IiBoZWlnaHQ9IjQwLjgzIj48L3JlY3Q+PGVsbGlwc2UgY2xhc3M9ImEiIGN4PSIxMzQuMzIiIGN5PSI2LjMiIHJ4PSI2LjQ3IiByeT0iNi4zIj48L2VsbGlwc2U+PHBhdGggY2xhc3M9ImEiIGQ9Ik0xMTguMTIsNDUuODJsLTEuMzMsMS4zMmE2LjU3LDYuNTcsMCwwLDEtNC43NCwxLjM1LDIuODksMi44OSwwLDAsMS0yLjItMS4xLDUsNSwwLDAsMS0uODYtMy42VjI1LjY5aDEwLjEzVjE1LjgySDEwOVYxLjQ4SDk3LjQyVjQ1LjgzYzAsLjUxLS4xLDUuNDUsMy4zNiw4Ljg3LDIuMTEsMi4wOCw1LDMuMTMsOC43MSwzLjEzLjQzLDAsLjg2LDAsMS4zMSwwLC4yNiwwLDYuNDEtLjM4LDEwLTIuODNsLjgyLS41NloiPjwvcGF0aD48cGF0aCBjbGFzcz0iYSIgZD0iTTg1LjU3LDQ1LjU0Yy0uMDcuMDUtNy40Myw1LjM0LTEzLjY5LDEuNDZhOS43Miw5LjcyLDAsMCwxLTMuMjUtNS43OCwzNC42MSwzNC42MSwwLDAsMCw3Ljk0LS44NGM2LjY0LTEuNTMsMTEuMTItNSwxMi45NC0xMC4xNWExMS4zMiwxMS4zMiwwLDAsMC0uNDItOC4wOWwwLS4wOGExMC44MywxMC44MywwLDAsMC02LjEyLTYuMzZsLS4xLDBhMjEuMzcsMjEuMzcsMCwwLDAtNi4yNC0uOTUsMTcuMjMsMTcuMjMsMCwwLDAtMTIuMDgsNC40LDIzLjMxLDIzLjMxLDAsMCwwLTcsMTIuMjZjLTEuMjEsNS41Mi0uNjIsMTEuNTMsMS43NSwxNy44N2wwLDBjLjEyLjI5LDMuMTEsNy4xNCwxMyw4LjY1YTE5LjMyLDE5LjMyLDAsMCwwLDIuODUuMjFjNC41NywwLDkuNDQtMS42LDE0LjUyLTQuNzZsLjkzLS41OC0zLjg0LTguMTZaTTY4LjEzLDMyLjg3Yy4xOC0yLjA5LDEtNi4zNiw0Ljc0LTguMzQuMTQtLjA3LDMuMS0xLjQ4LDUuMDktLjM2YTIuODUsMi44NSwwLDAsMSwxLjQ5LDEuOTUsNC4zNiw0LjM2LDAsMCwxLS4zMSwyLjczLDIsMiwwLDAsMC0uMjUuMzFDNzYuODksMzEuOTQsNzIuMTcsMzIuNzQsNjguMTMsMzIuODdaIj48L3BhdGg+PHBhdGggY2xhc3M9ImEiIGQ9Ik00Ny44MSwxMC43NGMtLjU4LS41MS0xLjg3LTEuNzYtMi44OS0yLjUzYTI2LjUxLDI2LjUxLDAsMCwwLTMuNjYtMi4zaDBjLS40Mi0uMi0uODUtLjM5LTEuMjgtLjU2YTI0LjczLDI0LjczLDAsMCwwLTUuMjYtMS40MywzNi45MSwzNi45MSwwLDAsMC01LjkzLS40NUEzNC4xNSwzNC4xNSwwLDAsMCwxNy40MSw1LjMyYTI2LDI2LDAsMCwwLTkuMTMsNS4zNywyNC45NCwyNC45NCwwLDAsMC02LjA3LDguNjVBMjksMjksMCwwLDAsMCwzMC45MywzMS41MSwzMS41MSwwLDAsMCwyLDQyLjZhMjMuMjEsMjMuMjEsMCwwLDAsNS43NSw4LjU4LDI0LjgyLDI0LjgyLDAsMCwwLDguOSw1LjI2LDM1LDM1LDAsMCwwLDExLjUyLDEuOCwzOC40NywzOC40NywwLDAsMCw3LjIyLS42NiwyOC4zLDI4LjMsMCwwLDAsNi40LTJBMjAuOTMsMjAuOTMsMCwwLDAsNDcsNTIuMzUsMTQuMzksMTQuMzksMCwwLDAsNTAuNDIsNDhWMzMuNDRoMGE1LjA4LDUuMDgsMCwwLDAtNC43LTUuMDd2MEgzMy4wOGwwLS4xMnYuMTJhNS4wOSw1LjA5LDAsMCwwLDAsMTAuMThoNS4wNXY0LjYxYTE0LjI5LDE0LjI5LDAsMCwxLTQuNDUsMi4xNCwxOC4wNywxOC4wNywwLDAsMS00LjgyLjY2LDE1LjM1LDE1LjM1LDAsMCwxLTUuNDktMSwxMy44MiwxMy44MiwwLDAsMS00LjYtMi44OCwxMy40NywxMy40NywwLDAsMS0zLjE2LTQuNjcsMTYuNDcsMTYuNDcsMCwwLDEtMS4xOC02LjQ4LDE5LDE5LDAsMCwxLDEuMDctNi43LDEzLjA5LDEzLjA5LDAsMCwxLDMtNC43OEExMi4xMywxMi4xMywwLDAsMSwyMywxNi41OGExNi43NCwxNi43NCwwLDAsMSw1Ljc0LTEsMjQsMjQsMCwwLDEsMy43Ni4zMywxMS43MiwxMS43MiwwLDAsMSwxLjI4LjI4LDEyLjExLDEyLjExLDAsMCwxLDUuNjQsMy4zMWMuNTguOCw0Ljc1LDMuODUsOC45My0uMjFBNi4wNiw2LjA2LDAsMCwwLDQ3LjgxLDEwLjc0WiI+PC9wYXRoPjwvc3ZnPg==" alt="Getin"></span>
+  <span class="logo direct"><img src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODMuNTMgNTguMjQiPjxkZWZzPjwvZGVmcz48dGl0bGU+TG9nb19HZXRpbl9CbGFuY29fSGVhZGVyPC90aXRsZT48cGF0aCBjbGFzcz0iYSIgZD0iTTE3OS42NCwxOC4zNWExMi4xNywxMi4xNywwLDAsMC05LTMuNDQsMTQuMzIsMTQuMzIsMCwwLDAtMTEuMzQsNC4zNWwtLjU0LTMuNDRoLTEwbC42OSw3LjMzVjU2Ljc2SDE2MXYtMjdhNi40OSw2LjQ5LDAsMCwxLDcuNTgtNS4zNmgwYy4zMi4wNSwyLjg3LjU0LDMuMjQsNC4xOFY1Ni43NWgxLjIybDQuNTcuMDVoMy4xOGMxLjcsMCwyLDAsMi4zNi0uNDFsLjM2LS4zNlYyOC42OEMxODMuNTQsMjguMjgsMTgzLjU1LDIyLjMzLDE3OS42NCwxOC4zNVoiPjwvcGF0aD48cmVjdCBjbGFzcz0iYSIgeD0iMTI4LjI2IiB5PSIxNS44MiIgd2lkdGg9IjExLjM1IiBoZWlnaHQ9IjQwLjgzIj48L3JlY3Q+PGVsbGlwc2UgY2xhc3M9ImEiIGN4PSIxMzQuMzIiIGN5PSI2LjMiIHJ4PSI2LjQ3IiByeT0iNi4zIj48L2VsbGlwc2U+PHBhdGggY2xhc3M9ImEiIGQ9Ik0xMTguMTIsNDUuODJsLTEuMzMsMS4zMmE2LjU3LDYuNTcsMCwwLDEtNC43NCwxLjM1LDIuODksMi44OSwwLDAsMS0yLjItMS4xLDUsNSwwLDAsMS0uODYtMy42VjI1LjY5aDEwLjEzVjE1LjgySDEwOVYxLjQ4SDk3LjQyVjQ1LjgzYzAsLjUxLS4xLDUuNDUsMy4zNiw4Ljg3LDIuMTEsMi4wOCw1LDMuMTMsOC43MSwzLjEzLjQzLDAsLjg2LDAsMS4zMSwwLC4yNiwwLDYuNDEtLjM4LDEwLTIuODNsLjgyLS41NloiPjwvcGF0aD48cGF0aCBjbGFzcz0iYSIgZD0iTTg1LjU3LDQ1LjU0Yy0uMDcuMDUtNy40Myw1LjM0LTEzLjY5LDEuNDZhOS43Miw5LjcyLDAsMCwxLTMuMjUtNS43OCwzNC42MSwzNC42MSwwLDAsMCw3Ljk0LS44NGM2LjY0LTEuNTMsMTEuMTItNSwxMi45NC0xMC4xNWExMS4zMiwxMS4zMiwwLDAsMC0uNDItOC4wOWwwLS4wOGExMC44MywxMC44MywwLDAsMC02LjEyLTYuMzZsLS4xLDBhMjEuMzcsMjEuMzcsMCwwLDAtNi4yNC0uOTUsMTcuMjMsMTcuMjMsMCwwLDAtMTIuMDgsNC40LDIzLjMxLDIzLjMxLDAsMCwwLTcsMTIuMjZjLTEuMjEsNS41Mi0uNjIsMTEuNTMsMS43NSwxNy44N2wwLDBjLjEyLjI5LDMuMTEsNy4xNCwxMyw4LjY1YTE5LjMyLDE5LjMyLDAsMCwwLDIuODUuMjFjNC41NywwLDkuNDQtMS42LDE0LjUyLTQuNzZsLjkzLS41OC0zLjg0LTguMTZaTTY4LjEzLDMyLjg3Yy4xOC0yLjA5LDEtNi4zNiw0Ljc0LTguMzQuMTQtLjA3LDMuMS0xLjQ4LDUuMDktLjM2YTIuODUsMi44NSwwLDAsMSwxLjQ5LDEuOTUsNC4zNiw0LjM2LDAsMCwxLS4zMSwyLjczLDIsMiwwLDAsMC0uMjUuMzFDNzYuODksMzEuOTQsNzIuMTcsMzIuNzQsNjguMTMsMzIuODdaIj48L3BhdGg+PHBhdGggY2xhc3M9ImEiIGQ9Ik00Ny44MSwxMC43NGMtLjU4LS41MS0xLjg3LTEuNzYtMi44OS0yLjUzYTI2LjUxLDI2LjUxLDAsMCwwLTMuNjYtMi4zaDBjLS40Mi0uMi0uODUtLjM5LTEuMjgtLjU2YTI0LjczLDI0LjczLDAsMCwwLTUuMjYtMS40MywzNi45MSwzNi45MSwwLDAsMC01LjkzLS40NUEzNC4xNSwzNC4xNSwwLDAsMCwxNy40MSw1LjMyYTI2LDI2LDAsMCwwLTkuMTMsNS4zNywyNC45NCwyNC45NCwwLDAsMC02LjA3LDguNjVBMjksMjksMCwwLDAsMCwzMC45MywzMS41MSwzMS41MSwwLDAsMCwyLDQyLjZhMjMuMjEsMjMuMjEsMCwwLDAsNS43NSw4LjU4LDI0LjgyLDI0LjgyLDAsMCwwLDguOSw1LjI2LDM1LDM1LDAsMCwwLDExLjUyLDEuOCwzOC40NywzOC40NywwLDAsMCw3LjIyLS42NiwyOC4zLDI4LjMsMCwwLDAsNi40LTJBMjAuOTMsMjAuOTMsMCwwLDAsNDcsNTIuMzUsMTQuMzksMTQuMzksMCwwLDAsNTAuNDIsNDhWMzMuNDRoMGE1LjA4LDUuMDgsMCwwLDAtNC43LTUuMDd2MEgzMy4wOGwwLS4xMnYuMTJhNS4wOSw1LjA5LDAsMCwwLDAsMTAuMThoNS4wNXY0LjYxYTE0LjI5LDE0LjI5LDAsMCwxLTQuNDUsMi4xNCwxOC4wNywxOC4wNywwLDAsMS00LjgyLjY2LDE1LjM1LDE1LjM1LDAsMCwxLTUuNDktMSwxMy44MiwxMy44MiwwLDAsMS00LjYtMi44OCwxMy40NywxMy40NywwLDAsMS0zLjE2LTQuNjcsMTYuNDcsMTYuNDcsMCwwLDEtMS4xOC02LjQ4LDE5LDE5LDAsMCwxLDEuMDctNi43LDEzLjA5LDEzLjA5LDAsMCwxLDMtNC43OEExMi4xMywxMi4xMywwLDAsMSwyMywxNi41OGExNi43NCwxNi43NCwwLDAsMSw1Ljc0LTEsMjQsMjQsMCwwLDEsMy43Ni4zMywxMS43MiwxMS43MiwwLDAsMSwxLjI4LjI4LDEyLjExLDEyLjExLDAsMCwxLDUuNjQsMy4zMWMuNTguOCw0Ljc1LDMuODUsOC45My0uMjFBNi4wNiw2LjA2LDAsMCwwLDQ3LjgxLDEwLjc0WiI+PC9wYXRoPjwvc3ZnPg==" alt="Getin"></span>
+  <span class="spacer"></span>
+  <span class="title">Simulador de Paseantes</span>
+  <span class="spacer"></span>
+  <button id="btnTema">🌙 Modo oscuro</button>
+</div>
+
+<div id="controls">
+  <div class="ctl">
+    <label>Personas:</label>
+    <input type="number" id="numPersonas" min="1" max="200" value="20">
+    <button id="btnReiniciar" class="btn-secondary">Reiniciar</button>
+  </div>
+  <button id="btnPlay" class="btn-primary">▶ Play</button>
+  <div class="ctl">
+    <label>Velocidad:</label>
+    <input type="range" id="velSlider" min="1" max="10" value="1">
+    <span id="velTxt" style="min-width:34px; font-weight:700; font-family:'Roboto',sans-serif;">x1</span>
+  </div>
+  <div class="ctl clock"><span>⏱ <span id="tiempo">00:00</span></span></div>
+</div>
+
+<div id="main">
+  <!-- Panel lateral izquierdo -->
+  <div class="side" id="panelIzq"></div>
+  <!-- Plaza -->
+  <div id="canvasWrap"><canvas id="cv"></canvas></div>
+  <!-- Panel lateral derecho -->
+  <div class="side" id="panelDer"></div>
+</div>
+
+<div id="legend">
+  <span><span class="sw" style="background:var(--tiendaBg); border:1px solid var(--borderColor)"></span>Tienda sin antena</span>
+  <span><span class="sw" style="background:var(--antenaBg)"></span>Tienda con antena GetIn</span>
+  <span><span class="sw" id="swPersona" style="border-radius:50%"></span>Paseante</span>
+  <span><span class="sw" style="background:var(--deteccion)"></span>Zona de detección</span>
+</div>
+<footer>Getin México © 2026 · Cada entrada a la zona de detección = 1 paseante (1 vez por pasada)</footer>
+
+<script>
+// ================= Config =================
+const CV = document.getElementById('cv'), ctx = CV.getContext('2d');
+const W = 960, H = 620;
+// Alta calidad: canvas x2 (DPR) para nitidez en cualquier zoom
+function fitCanvas(){
+  const dpr = 2, el = document.getElementById('canvasWrap');
+  const cssW = Math.min(el.clientWidth, 960);
+  CV.style.width = cssW + 'px';
+  CV.style.height = (cssW * H / W) + 'px';
+  CV.width = W * dpr; CV.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+// paleta actual según tema (lee CSS variables)
+function palette(){
+  const cs = getComputedStyle(document.body);
+  const g = n => cs.getPropertyValue(n).trim();
+  return {
+    plaza: g('--plazaBg'), pasillo: g('--pasillo'),
+    tienda: g('--tiendaBg'), tiendaBorder: g('--tiendaBorder'), tiendaTxt: g('--tiendaTxt'),
+    antena: g('--antenaBg'), antenaTxt: g('--antenaTxt'),
+    deteccion: g('--deteccion'), persona: g('--persona'), personaBorde: g('--personaBorde')
+  };
+}
+let PAL = palette();
+
+// layout: 12 tiendas alrededor, pasillos al centro
+const tiendas = [];
+(function buildLayout(){
+  const cols = 5;
+  const margin = 30, gap = 8;
+  const tw = (W - margin*2 - gap*(cols-1)) / cols;
+  const th = 95;
+  const nombresTop = ["Aurora","Zapatería Sol","Optimax","Farmacia VIDA","Cellpoint"];
+  const nombresBottom = ["Dulcería Mia","SportZone","Lumi Hogar","Café Aroma","Regalos Luna"];
+  for (let i=0;i<cols;i++){
+    tiendas.push({ x: margin + i*(tw+gap), y: 28, w: tw, h: th, name: nombresTop[i], antena: i===1 || i===3 });
+  }
+  for (let i=0;i<cols;i++){
+    tiendas.push({ x: margin + i*(tw+gap), y: H-28-th, w: tw, h: th, name: nombresBottom[i], antena: i===2 });
+  }
+  tiendas.push({ x: 28, y: 200, w: 70, h: 130, name: "Moda Urban", antena: true });
+  tiendas.push({ x: W-28-70, y: 200, w: 70, h: 130, name: "Belleza Total", antena: false });
+  tiendas.forEach(t=>{
+    t.frente = t.w > t.h
+      ? (t.y + t.h/2 < H/2 ? 'down' : 'up')
+      : (t.x + t.w/2 < W/2 ? 'right' : 'left');
+  });
+})();
+const ANTENAS = tiendas.filter(t=>t.antena);
+
+function deteccionRect(t){
+  const D = 34;
+  switch(t.frente){
+    case 'down': return { x:t.x, y:t.y+t.h, w:t.w, h:D };
+    case 'up':   return { x:t.x, y:t.y-D, w:t.w, h:D };
+    case 'right':return { x:t.x+t.w, y:t.y, w:D, h:t.h };
+    case 'left': return { x:t.x-D, y:t.y, w:D, h:t.h };
+  }
+}
+
+const PASILLO_TOP = 135, PASILLO_H = H - 135 - 125;
+
+// ================= Sim =================
+let personas = [];
+let playing = false, velocidad = 1, simTime = 0;
+let contadores = {}; ANTENAS.forEach(t=>contadores[t.name]=0);
+
+function nuevaRuta(p){
+  const ty = () => PASILLO_TOP + Math.random()*PASILLO_H;
+  const pts = [];
+  let px = p.x, py = p.y;
+  const n = 1 + Math.floor(Math.random()*2);
+  for (let i=0;i<n;i++){
+    const tx = 100 + Math.random()*(W-240);
+    const ny = ty();
+    pts.push({x:tx, y:py});  // horizontal
+    pts.push({x:tx, y:ny});  // vertical
+    px = tx; py = ny;
+  }
+  // Tramo GARANTIZADO: entrar a la zona de detección de 1-2 tiendas con antena
+  const visitas = 1 + (Math.random() < 0.5 ? 1 : 0);
+  const elegidas = ANTENAS.slice().sort(()=>Math.random()-0.5).slice(0, visitas);
+  elegidas.forEach(t=>{
+    const z = deteccionRect(t);
+    const centro = { x: z.x + z.w/2, y: z.y + z.h/2 };
+    pts.push({x: centro.x, y: py});
+    pts.push({x: centro.x, y: centro.y});
+    px = centro.x; py = centro.y;
+  });
+  p.ruta = pts;
+}
+
+function crearPersona(){
+  const p = {
+    x: 110 + Math.random()*(W-260),
+    y: PASILLO_TOP + Math.random()*PASILLO_H,
+    speed: 18 + Math.random()*34,
+    ruta: null,
+    dentro: {},
+    r: 5
+  };
+  nuevaRuta(p);
+  return p;
+}
+
+function reset(){
+  const n = parseInt(document.getElementById('numPersonas').value)||20;
+  personas = Array.from({length:n}, crearPersona);
+  simTime = 0;
+  ANTENAS.forEach(t=>contadores[t.name]=0);
+  document.getElementById('tiempo').textContent = "00:00";
+  armarContadores();
+  draw();
+}
+
+// ================= KPIs laterales =================
+const LADOS = {
+  'Zapatería Sol':'panelIzq', 'Farmacia VIDA':'panelDer',
+  'Lumi Hogar':'panelIzq', 'Moda Urban':'panelDer'
+};
+function armarContadores(){
+  ['panelIzq','panelDer'].forEach(id=>document.getElementById(id).innerHTML='');
+  ANTENAS.forEach(t=>{
+    const kpi = document.createElement('div');
+    kpi.className = 'kpi';
+    kpi.id = 'kpi-'+t.name.replace(/\s/g,'_');
+    kpi.innerHTML = `
+      <div class="label">📡 Paseantes</div>
+      <div class="value" id="cv-${t.name.replace(/\s/g,'_')}">0</div>
+      <div class="sub">${t.name}</div>`;
+    document.getElementById(LADOS[t.name]).appendChild(kpi);
+  });
+  // totales también en los laterales (izquierda: totales generales)
+  const tot = document.createElement('div');
+  tot.className = 'kpi'; tot.id = 'kpi-totales';
+  tot.innerHTML = `<div class="label">👥 Personas en plaza</div>
+    <div class="value" id="cv-PERSONAS">${personas.length}</div>
+    <div class="sub">Total pases: <b id="cv-TOTAL">0</b></div>`;
+  document.getElementById('panelIzq').prepend(tot);
+}
+
+// ================= Dibujo =================
+function draw(){
+  PAL = palette();
+  document.getElementById('swPersona').style.background = PAL.persona;
+  ctx.fillStyle = PAL.plaza; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = PAL.pasillo;
+  ctx.fillRect(100, PASILLO_TOP, W-200, PASILLO_H);
+
+  tiendas.forEach(t=>{
+    const isA = t.antena;
+    ctx.fillStyle = isA ? PAL.antena : PAL.tienda;
+    roundRect(t.x,t.y,t.w,t.h,4); ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = isA ? 'rgba(0,0,0,.15)' : PAL.tiendaBorder;
+    roundRect(t.x+.75,t.y+.75,t.w-1.5,t.h-1.5,4); ctx.stroke();
+    ctx.fillStyle = (isA ? PAL.antenaTxt : PAL.tiendaTxt); ctx.font = '600 11px Cabin, Arial'; ctx.textAlign='center';
+    ctx.fillText(t.name, t.x+t.w/2, t.y+t.h/2 + (isA? -2 : 4), t.w-10);
+    if (isA){
+      ctx.font = '700 15px Roboto, Arial';
+      ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+18);
+    }
+    if (isA){
+      const z = deteccionRect(t);
+      ctx.fillStyle = PAL.deteccion;
+      ctx.fillRect(z.x,z.y,z.w,z.h);
+    }
+  });
+
+  personas.forEach(p=>{
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle = PAL.persona; ctx.fill();
+    ctx.strokeStyle = PAL.personaBorde; ctx.lineWidth=1.5; ctx.stroke();
+  });
+}
+
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+// ================= Loop =================
+let lastTs = null;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if (!playing){ lastTs = null; draw(); return; }
+  if (lastTs === null) lastTs = ts;
+  let dt = (ts - lastTs)/1000 * velocidad;
+  if (dt > 0.2) dt = 0.2;
+  lastTs = ts;
+  simTime += dt;
+
+  personas.forEach(p=>{
+    mover(p, dt);
+    // +1 solo en la transición fuera->dentro de la zona (una vez por pasada)
+    ANTENAS.forEach(t=>{
+      const z = deteccionRect(t);
+      const adentro = (p.x >= z.x && p.x <= z.x+z.w && p.y >= z.y && p.y <= z.y+z.h);
+      if (adentro && !p.dentro[t.name]){
+        contadores[t.name]++;
+        const el = document.getElementById('cv-'+t.name.replace(/\s/g,'_'));
+        if (el) el.textContent = contadores[t.name];
+        const tot = document.getElementById('cv-TOTAL');
+        if (tot) tot.textContent = totalPases();
+      }
+      p.dentro[t.name] = adentro;
+    });
+  });
+
+  const m = Math.floor(simTime/60), s = Math.floor(simTime%60);
+  document.getElementById('tiempo').textContent =
+    String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  draw();
+}
+function totalPases(){ return ANTENAS.reduce((a,t)=>a+contadores[t.name],0); }
+
+function mover(p, dt){
+  if (!p.ruta || p.ruta.length===0) nuevaRuta(p);
+  let dist = p.speed*dt;
+  while (dist>0 && p.ruta.length){
+    const tgt = p.ruta[0];
+    const dx = tgt.x-p.x, dy = tgt.y-p.y;
+    const d = Math.hypot(dx,dy);
+    if (d<=dist){ p.x=tgt.x; p.y=tgt.y; p.ruta.shift(); dist-=d; }
+    else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
+  }
+  if (p.ruta.length===0) nuevaRuta(p);
+}
+
+// ================= Controles =================
+document.getElementById('btnPlay').addEventListener('click', ()=>{
+  playing = !playing;
+  document.getElementById('btnPlay').textContent = playing ? '⏸ Pausa' : '▶ Play';
+});
+document.getElementById('velSlider').addEventListener('input', e=>{
+  velocidad = parseInt(e.target.value);
+  document.getElementById('velTxt').textContent = 'x'+velocidad;
+});
+document.getElementById('btnReiniciar').addEventListener('click', reset);
+document.getElementById('btnTema').addEventListener('click', ()=>{
+  const root = document.documentElement;
+  const oscuro = root.getAttribute('data-theme') === 'dark';
+  root.setAttribute('data-theme', oscuro ? 'light' : 'dark');
+  document.getElementById('btnTema').textContent = oscuro ? '🌙 Modo oscuro' : '☀️ Modo claro';
+  draw();
+});
+window.addEventListener('resize', fitCanvas);
+
+// ================= Init =================
+fitCanvas();
+reset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

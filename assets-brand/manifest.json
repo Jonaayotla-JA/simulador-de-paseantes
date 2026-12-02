@@ -1,0 +1,341 @@
+{
+  "manifestVersion": 3,
+  "name": "Getin",
+  "namespace": "Getin",
+  "files": [
+    "assets/Icons/README.md",
+    "assets/Imagery/README.md",
+    "assets/Logos/README.md",
+    "assets/Semaphore/README.md",
+    "components/BarChart/README.md",
+    "components/BrandButton/README.md",
+    "components/Breadcrumbs/README.md",
+    "components/Button/README.md",
+    "components/ChartHeader/README.md",
+    "components/Checkbox/README.md",
+    "components/DateRangeChip/README.md",
+    "components/DetailBar/README.md",
+    "components/Fab/README.md",
+    "components/FeatureCard/README.md",
+    "components/Footer/README.md",
+    "components/IndicatorTabs/README.md",
+    "components/KpiCard/README.md",
+    "components/Login/README.md",
+    "components/ModuleCard/README.md",
+    "components/SectionHeader/README.md",
+    "components/SegmentedToggle/README.md",
+    "components/SemaphoreTable/README.md",
+    "components/TextField/README.md",
+    "components/Toolbar/README.md",
+    "components/bundle.css",
+    "fonts/icomoon.woff",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "BarChart",
+      "group": "Datos",
+      "summary": "Gráfica de barras de Chart.js 2 con eje logarítmico de personas a la izquierda, porcentaje a la derecha y leyenda abajo en chartFontColor (cuadros de 10px)."
+    },
+    {
+      "name": "BrandButton",
+      "group": "Acciones",
+      "summary": "Botón de bloque verde para cada marca en «MIS MARCAS»."
+    },
+    {
+      "name": "Breadcrumbs",
+      "group": "Navegación",
+      "summary": "Migas de pan en 12px, sobre la línea del título de la marca, con este formato: casa › «MARCA: Módulo»."
+    },
+    {
+      "name": "Button",
+      "group": "Acciones",
+      "summary": "Botón contenido de Vuetify: 36px de alto, Cabin 14px/500 en MAYÚSCULAS, 16px de padding, radius-sm y elevation-2."
+    },
+    {
+      "name": "ChartHeader",
+      "group": "Datos",
+      "summary": "Cabecera de gráfica en dos piezas sobre containerBackground, que juntas forman un bloque con radius-lg."
+    },
+    {
+      "name": "Checkbox",
+      "group": "Formularios",
+      "summary": "Casilla de Vuetify con etiqueta en Roboto 14px/700 en fontColor."
+    },
+    {
+      "name": "DateRangeChip",
+      "group": "Formularios",
+      "summary": "Chip del rango de fechas activo, fijo arriba a la derecha bajo la barra superior."
+    },
+    {
+      "name": "DetailBar",
+      "group": "Datos",
+      "summary": "Encabezado de panel expandible bajo cada gráfica («Ver detalle de atracción (60 tiendas de 77)»)."
+    },
+    {
+      "name": "Fab",
+      "group": "Acciones",
+      "summary": "Botón flotante redondo de 40px con elevation-6 y un ícono de 18px."
+    },
+    {
+      "name": "FeatureCard",
+      "group": "Tarjetas",
+      "summary": "Tarjeta del carrusel «NOVEDADES» de la pantalla de marcas."
+    },
+    {
+      "name": "Footer",
+      "group": "Navegación",
+      "summary": "Pie de página de 36px sobre toolbarBase, con el logotipo de 60px a la izquierda y el texto «Getin México © {año}» en fontColor a la derecha."
+    },
+    {
+      "name": "IndicatorTabs",
+      "group": "Datos",
+      "summary": "Pestañas centradas que eligen el indicador de la vista de gráficas, sobre una barra containerBackground."
+    },
+    {
+      "name": "KpiCard",
+      "group": "Tarjetas",
+      "summary": "Tarjeta de indicador del bloque «RESULTADOS DE LA MARCA», en una rejilla de tres columnas bajo un SectionHeader."
+    },
+    {
+      "name": "Login",
+      "group": "Pantallas",
+      "summary": "Pantalla de acceso, la única con superficie blanca."
+    },
+    {
+      "name": "ModuleCard",
+      "group": "Tarjetas",
+      "summary": "Tarjeta del menú de módulos de una marca (Tráfico, Comparaciones, Posibilidades…)."
+    },
+    {
+      "name": "SectionHeader",
+      "group": "Datos",
+      "summary": "Barra de título de sección: ocupa todo el ancho, con fondo containerBackground, Cabin 18px/700 en MAYÚSCULAS, texto centrado y 10px de padding vertical."
+    },
+    {
+      "name": "SegmentedToggle",
+      "group": "Acciones",
+      "summary": "Control segmentado de dos opciones (RESUMEN / GRÁFICAS) a la derecha del título de la marca."
+    },
+    {
+      "name": "SemaphoreTable",
+      "group": "Datos",
+      "summary": "Tabla de tiendas con semáforos: es el componente central de Tráfico y Comparaciones."
+    },
+    {
+      "name": "TextField",
+      "group": "Formularios",
+      "summary": "Campo de texto y select de Vuetify, en estilo subrayado: Cabin 16px, etiqueta flotante en inkPlaceholder y línea inferior en borderColor."
+    },
+    {
+      "name": "Toolbar",
+      "group": "Navegación",
+      "summary": "Barra superior fija de 56px con el logotipo Getin a la izquierda y, a la derecha, el nombre del usuario y tres botones flotantes."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Logos",
+      "tile": "l",
+      "order": [
+        "getin-wordmark-white.svg",
+        "getin-g-white.svg",
+        "getin-g-mark.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Logos/getin-wordmark-white.svg",
+          "id": "a2544ab79874f557f2b6bd11ad327c5a"
+        },
+        {
+          "path": "assets/Logos/getin-g-white.svg",
+          "id": "042b92b15ebfff930d163134ee866887"
+        },
+        {
+          "path": "assets/Logos/getin-g-mark.svg",
+          "id": "3d24352c433a23c26a042c5c0a8b90c1"
+        }
+      ]
+    },
+    {
+      "name": "Icons",
+      "tile": "s",
+      "order": [
+        "traffic.svg",
+        "analytics.svg",
+        "possibilities.svg",
+        "monthlyreport.svg",
+        "management.svg",
+        "medians.svg",
+        "employeers.svg",
+        "salesTarget.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Icons/traffic.svg",
+          "id": "16b5f7d542dce727e02444e6db7024eb"
+        },
+        {
+          "path": "assets/Icons/analytics.svg",
+          "id": "61be43bfb3cb6e0b51737817838bbc28"
+        },
+        {
+          "path": "assets/Icons/possibilities.svg",
+          "id": "986814916dcacad29922337c8e30acc2"
+        },
+        {
+          "path": "assets/Icons/monthlyreport.svg",
+          "id": "f552961dbb46c0367836c31f989448c5"
+        },
+        {
+          "path": "assets/Icons/management.svg",
+          "id": "7eec310dfc684dc0a2029670fd6790e1"
+        },
+        {
+          "path": "assets/Icons/medians.svg",
+          "id": "517de673e0770cad703ac6faa9c16127"
+        },
+        {
+          "path": "assets/Icons/employeers.svg",
+          "id": "db0bdca23319c899423b9197cfa0e448"
+        },
+        {
+          "path": "assets/Icons/salesTarget.svg",
+          "id": "92adbe96b2625a6c1bcc78ef7c14d1d1"
+        }
+      ]
+    },
+    {
+      "name": "Semaphore",
+      "tile": "xs",
+      "order": [
+        "ball_green.svg",
+        "ball_yellow.svg",
+        "ball_red.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Semaphore/ball_green.svg",
+          "id": "91f7a093a9fbb7349099a7a197d0a88f"
+        },
+        {
+          "path": "assets/Semaphore/ball_yellow.svg",
+          "id": "18ba469d11a695a03ad7da8e93761032"
+        },
+        {
+          "path": "assets/Semaphore/ball_red.svg",
+          "id": "e46f87a465dc6c8ac4435f4d44c7ff66"
+        }
+      ]
+    },
+    {
+      "name": "Imagery",
+      "tile": "l",
+      "order": [
+        "login-waves.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Imagery/login-waves.svg",
+          "id": "7e6af5bb2549a10cfa845c73c590270e"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Icons/analytics.svg": {
+        "store": "blob",
+        "id": "61be43bfb3cb6e0b51737817838bbc28",
+        "bytes": 1972,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/employeers.svg": {
+        "store": "blob",
+        "id": "db0bdca23319c899423b9197cfa0e448",
+        "bytes": 1733,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/management.svg": {
+        "store": "blob",
+        "id": "7eec310dfc684dc0a2029670fd6790e1",
+        "bytes": 1885,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/medians.svg": {
+        "store": "blob",
+        "id": "517de673e0770cad703ac6faa9c16127",
+        "bytes": 1535,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/monthlyreport.svg": {
+        "store": "blob",
+        "id": "f552961dbb46c0367836c31f989448c5",
+        "bytes": 1190,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/possibilities.svg": {
+        "store": "blob",
+        "id": "986814916dcacad29922337c8e30acc2",
+        "bytes": 1021,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/salesTarget.svg": {
+        "store": "blob",
+        "id": "92adbe96b2625a6c1bcc78ef7c14d1d1",
+        "bytes": 687,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/traffic.svg": {
+        "store": "blob",
+        "id": "16b5f7d542dce727e02444e6db7024eb",
+        "bytes": 2031,
+        "type": "image/svg+xml"
+      },
+      "assets/Imagery/login-waves.svg": {
+        "store": "blob",
+        "id": "7e6af5bb2549a10cfa845c73c590270e",
+        "bytes": 921,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/getin-g-mark.svg": {
+        "store": "blob",
+        "id": "3d24352c433a23c26a042c5c0a8b90c1",
+        "bytes": 2627,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/getin-g-white.svg": {
+        "store": "blob",
+        "id": "042b92b15ebfff930d163134ee866887",
+        "bytes": 1422,
+        "type": "image/svg+xml"
+      },
+      "assets/Logos/getin-wordmark-white.svg": {
+        "store": "blob",
+        "id": "a2544ab79874f557f2b6bd11ad327c5a",
+        "bytes": 2365,
+        "type": "image/svg+xml"
+      },
+      "assets/Semaphore/ball_green.svg": {
+        "store": "blob",
+        "id": "91f7a093a9fbb7349099a7a197d0a88f",
+        "bytes": 174,
+        "type": "image/svg+xml"
+      },
+      "assets/Semaphore/ball_red.svg": {
+        "store": "blob",
+        "id": "e46f87a465dc6c8ac4435f4d44c7ff66",
+        "bytes": 170,
+        "type": "image/svg+xml"
+      },
+      "assets/Semaphore/ball_yellow.svg": {
+        "store": "blob",
+        "id": "18ba469d11a695a03ad7da8e93761032",
+        "bytes": 176,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 19909
+  }
+}
