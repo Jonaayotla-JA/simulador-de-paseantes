@@ -172,7 +172,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   </div>
   <div class="ctl clock"><span>⏱ <span id="tiempo">00:00</span></span></div>
 </div>
-<div class="hint">🖱️ <b>Hacé click en una tienda</b> para activar / desactivar su antena. Las personas que se <b>sientan en una banca</b> cuentan como paseante de la antena activa más cercana.</div>
+<div class="hint">🖱️ <b>Hacé click en una tienda</b> para activar / desactivar su antena. Cada tienda tiene una <b>banca dentro de su zona de detección</b>: la persona camina hasta la banca, cruza la zona (la antena la cuenta) y se queda sentada un rato.</div>
 
 <div id="main">
   <div class="side" id="panelIzq"></div>
@@ -187,7 +187,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <span><span class="sw" id="swPersona" style="border-radius:50%"></span>Paseante</span>
   <span><span class="sw" style="background:var(--deteccion)"></span>Zona de detección</span>
 </div>
-<footer>Getin México © 2026 · Entrada a zona = 1 paseante (1 vez por pasada) · Sentarse en banca = 1 paseante de la antena activa más cercana</footer>
+<footer>Getin México © 2026 · Entrar a la zona de detección (pasando o sentándose en la banca) = 1 paseante</footer>
 
 <script>
 // ================= Config =================
@@ -251,21 +251,11 @@ function deteccionRect(t){
 
 const PASILLO_TOP = 135, PASILLO_H = H - 135 - 125;
 
-// ===== Bancas =====
-const bancas = [
-  { x: 250,  y: 205 }, { x: 430,  y: 205 }, { x: 640,  y: 205 },
-  { x: 250,  y: 435 }, { x: 520,  y: 435 }, { x: 720,  y: 435 },
-  { x: 150,  y: 320 }, { x: 830,  y: 320 }
-];
-function tiendaActivaMasCercana(x, y){
-  let mejor = null, mejorD = Infinity;
-  activas().forEach(t=>{
-    const cx = t.x + t.w/2, cy = t.y + t.h/2;
-    const d = (cx-x)**2 + (cy-y)**2;
-    if (d < mejorD){ mejorD = d; mejor = t; }
-  });
-  return mejor;
-}
+// ===== Bancas: una banca frente a cada tienda, DENTRO de su zona de detección =====
+const bancas = tiendas.map(t=>{
+  const z = deteccionRect(t);
+  return { x: z.x + z.w/2, y: z.y + z.h/2, tienda: t.name };
+});
 
 // ================= Sim =================
 let personas = [];
@@ -295,9 +285,12 @@ function nuevaRuta(p){
       px = centro.x; py = centro.y;
     });
   }
+  // 35% de las vueltas: la persona va a sentarse en la banca que está dentro de la
+  // zona de detección de una tienda (el conteo lo da el CRUCE de la zona, igual que un pase)
   if (Math.random() < 0.35){
     const b = bancas[Math.floor(Math.random()*bancas.length)];
-    pts.push({ x: b.x, y: b.y, banca: true });
+    pts.push({ x: b.x, y: py });          // horizontal hasta la tienda
+    pts.push({ x: b.x, y: b.y, banca: true }); // entra a la zona y se sienta
   }
   p.ruta = pts;
 }
@@ -471,9 +464,9 @@ function mover(p, dt){
     if (d<=dist){
       p.x=tgt.x; p.y=tgt.y; p.ruta.shift(); dist-=d;
       if (tgt.banca){
+        // se sienta en la banca (el paseante ya fue contado por entrar a la zona,
+        // con el mismo mecanismo de siempre). Queda quieto un rato y después sigue.
         p.reanudar = simTime + 8 + Math.random()*14;
-        const t = tiendaActivaMasCercana(p.x, p.y);
-        if (t){ contadores[t.name]++; refreshKpi(t); }
       }
     } else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
   }
