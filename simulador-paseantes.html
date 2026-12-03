@@ -251,28 +251,16 @@ function deteccionRect(t){
 
 const PASILLO_TOP = 135, PASILLO_H = H - 135 - 125;
 
-// ===== Bancas: posiciones variadas dentro del pasillo (huecos, esquinas, bordes).
-// Cada banca tiene su propia zona de detección y pertenece a la tienda más cercana. =====
-const bancas = [
-  { x: 200, y: 150 }, { x: 390, y: 150 }, { x: 640, y: 152 }, { x: 770, y: 150 },
-  { x: 105, y: 350 }, { x: 838, y: 350 },
-  { x: 300, y: 300 }, { x: 620, y: 330 },
-  { x: 200, y: 475 }, { x: 450, y: 478 }, { x: 700, y: 478 }, { x: 585, y: 300 }
-];
-const ZONA_W = 90, ZONA_H = 40;
-function zonaBanca(b){ return { x: b.x - ZONA_W/2, y: b.y - ZONA_H/2, w: ZONA_W, h: ZONA_H }; }
-(function vincularTiendas(){
-  bancas.forEach(b=>{
-    let mejor = null, mejorD = Infinity;
-    tiendas.forEach(t=>{
-      const cx = t.x + t.w/2, cy = t.y + t.h/2;
-      const d = (cx-b.x)**2 + (cy-b.y)**2;
-      if (d < mejorD){ mejorD = d; mejor = t; }
-    });
-    b.tienda = mejor;
-  });
-})();
-const bancasActivas = () => bancas.filter(b => b.tienda.activada);
+// ===== Bancas: una banca por tienda, dentro de su banda de detección, con offset
+// aleatorio-fijo (determinista) para que no estén todas centradas. =====
+const bancas = tiendas.map((t,i)=>{
+  const z = deteccionRect(t);
+  const fr = [0.25, 0.7, 0.45, 0.85, 0.15, 0.6][i % 6];   // offset por tienda
+  const esHoriz = t.w > t.h;
+  const x = esHoriz ? z.x + z.w*fr : z.x + z.w/2;
+  const y = esHoriz ? z.y + z.h/2 : z.y + z.h*fr;
+  return { x, y, tienda: t };
+});
 
 // ================= Sim =================
 let personas = [];
@@ -291,12 +279,12 @@ function nuevaRuta(p){
     pts.push({x:tx, y:ny});
     px = tx; py = ny;
   }
-  const act = bancasActivas();
+  const act = activas();
   if (act.length){
     const visitas = 1 + (Math.random() < 0.5 ? 1 : 0);
-    act.slice().sort(()=>Math.random()-0.5).slice(0, visitas).forEach(b=>{
-      const z = zonaBanca(b);
-      const centro = { x: b.x, y: b.y };
+    act.slice().sort(()=>Math.random()-0.5).slice(0, visitas).forEach(t=>{
+      const z = deteccionRect(t);
+      const centro = { x: z.x + z.w/2, y: z.y + z.h/2 };
       pts.push({x: centro.x, y: py});
       pts.push({x: centro.x, y: centro.y});
       px = centro.x; py = centro.y;
@@ -377,12 +365,12 @@ function draw(){
   ctx.fillStyle = PAL.pasillo;
   ctx.fillRect(100, PASILLO_TOP, W-200, PASILLO_H);
 
-  // zonas de detección de las bancas con antena activa
-  bancas.forEach(b=>{
-    if (!b.tienda.activada) return;
-    const z = zonaBanca(b);
+  // zonas de detección: banda del FRENTE de cada tienda activa (como la antena real)
+  tiendas.forEach(t=>{
+    if (!t.activada) return;
+    const z = deteccionRect(t);
     ctx.fillStyle = PAL.deteccion;
-    roundRect(z.x, z.y, z.w, z.h, 8); ctx.fill();
+    ctx.fillRect(z.x,z.y,z.w,z.h);
   });
 
   tiendas.forEach(t=>{
@@ -454,16 +442,15 @@ function loop(ts){
   personas.forEach(p=>{
     if (simTime < p.reanudar) return;   // sentada en banca
     mover(p, dt);
-    // CONTEO: +1 solo en la transición fuera->dentro de la zona de cada banca activa
-    bancasActivas().forEach((b,bi)=>{
-      const z = zonaBanca(b);
-      const key = 'b'+bancas.indexOf(b);
+    // CONTEO: +1 solo en la transición fuera->dentro de la ZONA DEL FRENTE de cada tienda activa
+    activas().forEach(t=>{
+      const z = deteccionRect(t);
       const adentro = (p.x >= z.x && p.x <= z.x+z.w && p.y >= z.y && p.y <= z.y+z.h);
-      if (adentro && !p.dentro[key]){
-        contadores[b.tienda.name]++;
-        refreshKpi(b.tienda);
+      if (adentro && !p.dentro[t.name]){
+        contadores[t.name]++;
+        refreshKpi(t);
       }
-      p.dentro[key] = adentro;
+      p.dentro[t.name] = adentro;
     });
   });
 
