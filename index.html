@@ -424,8 +424,8 @@ function armarContadores(){
   });
   const tot = document.createElement('div');
   tot.className = 'kpi';
-  tot.innerHTML = `<div class="row"><span class="name">📊 Plaza</span><span class="value" id="cv-LLEG">${estado.llegaron}</span></div>
-    <div class="status">llegaron · salieron: <b id="cv-SAL">0</b> · pases: <b id="cv-TOT">${totalPases()}</b></div>
+  tot.innerHTML = `<div class="row"><span class="name">📊 Llegadas a la plaza</span><span class="value" id="cv-LLEG">${estado.llegaron}</span></div>
+    <div class="status">salieron: <b id="cv-SAL">0</b> · pases contados: <b id="cv-TOT">${totalPases()}</b></div>
     <div class="status" id="cv-ACCES" style="margin-top:2px;"></div>`;
   document.getElementById('panelIzq').prepend(tot);
   refreshTotales();
