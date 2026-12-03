@@ -150,6 +150,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
     <span style="font-size:12px; color:var(--inkMuted);">personas/hora</span>
   </div>
   <button id="btnPlay" class="btn-primary">▶ Play</button>
+  <button id="btnReiniciar" class="btn-secondary">↺ Reiniciar</button>
   <div class="ctl">
     <label>Velocidad:</label>
     <input type="range" id="velSlider" min="1" max="20" value="10">
@@ -383,7 +384,7 @@ function crearPersona(){
     lapsDone: 0, lastS: null,
     s: acceso.s,
     dir: Math.random() < 0.5 ? 1 : -1,
-    speed: 22 + Math.random()*20,
+    speed: 9 + Math.random()*8,   // px/s de simulación — caminata realista de paseante
     x: acceso.x, y: acceso.y,
     state: 'walking',
     wakeAt: 0, destActual: null,
@@ -442,7 +443,9 @@ function refreshTotales(){
   if (sal) sal.textContent = estado.salieron;
   const leg = document.getElementById('cv-LLEG');
   if (leg) leg.textContent = estado.llegaron;
-  document.getElementById('dentro').textContent = personas.length;
+  const enPlaza = personas.filter(p=>p.state!=='inStore').length;
+  const enTiendas = personas.length - enPlaza;
+  document.getElementById('dentro').textContent = enPlaza + (enTiendas? ` (+${enTiendas} 🏬)` : '');
   const acc = document.getElementById('cv-ACCES');
   if (acc) acc.innerHTML = ACCESOS.map(a=>`${a.nombre==='Entrada 1'?'E1':a.nombre==='Entrada 2'?'E2':a.nombre==='Escalera 1'?'ESC1':'ESC2'}: ${estado.porAcceso[a.nombre]||0}`).join(' · ');
 }
@@ -529,12 +532,14 @@ function roundRect(x,y,w,h,r){
 }
 
 // ================= Loop =================
+// escala de tiempo: x1 => 1 hora de simulación corre en 10 minutos reales
+const ESCALA_X1 = 6;   // a x1: 1 seg real = 6 seg de simulación
 let lastTs = null;
 function loop(ts){
   requestAnimationFrame(loop);
   if (!playing){ lastTs = null; draw(); return; }
   if (lastTs === null) lastTs = ts;
-  let dt = ((ts - lastTs)/1000) * velocidad;
+  let dt = ((ts - lastTs)/1000) * ESCALA_X1 * velocidad;
   if (dt > 1) dt = 1;
   lastTs = ts;
   simTime += dt;
@@ -582,13 +587,11 @@ function step(p, dt){
   if (simTime < p.reanudar) return;
 
   if (p.state === 'walking'){
-    const prevS = p.s;
     p.s += p.dir * p.speed * dt;
-    // mantener s dentro del perímetro y detectar vuelta completa al envolver
-    if (p.s >= LOOP_P || p.s < 0){
-      p.s = ((p.s % LOOP_P) + LOOP_P) % LOOP_P;
-      p.lapsDone++;
-    }
+    p.s = ((p.s % LOOP_P) + LOOP_P) % LOOP_P;
+    // vueltas completas PERSONALES: por distancia recorrida (1 vuelta = perímetro completo)
+    p.traveled = (p.traveled || 0) + p.speed * dt;
+    p.lapsDone = Math.floor(p.traveled / LOOP_P);
     const pos = loopPos(p.s);
     p.x = pos.x; p.y = pos.y;
     p.lastS = p.s;
@@ -700,6 +703,7 @@ document.getElementById('afluencia').addEventListener('change', ()=>{
   afluencia = parseInt(document.getElementById('afluencia').value) || 1800;
   planPrograma();
 });
+document.getElementById('btnReiniciar').addEventListener('click', ()=>{ reset(); });
 document.getElementById('btnTema').addEventListener('click', ()=>{
   const root = document.documentElement;
   const oscuro = root.getAttribute('data-theme') === 'dark';
