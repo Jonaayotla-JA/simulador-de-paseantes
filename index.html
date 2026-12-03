@@ -115,20 +115,21 @@ input[type=number] {
 }
 .side { display: flex; flex-direction: column; gap: 12px; }
 .kpi {
-  background: var(--kpiCard); border: 1px solid var(--borderColor); border-radius: 2px;
-  padding: 14px 16px; transition: background .25s;
-  box-shadow: 0 3px 1px -2px rgba(0,0,0,.2), 0 2px 2px 0 rgba(0,0,0,.14), 0 1px 5px 0 rgba(0,0,0,.12);
+  background: var(--kpiCard); border: 1px solid var(--borderColor); border-radius: 4px;
+  padding: 7px 12px; transition: background .25s;
 }
-.kpi.off { opacity: .55; }
-.kpi .label {
-  font-family: 'Cabin', sans-serif; font-size: 14px; color: var(--kpiLabel);
-  display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+.kpi.off { opacity: .5; }
+.kpi .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kpi .name {
+  font-family: 'Cabin', sans-serif; font-size: 12.5px; color: var(--kpiLabel); font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .kpi .value {
-  font-family: 'Roboto', sans-serif; font-weight: 500; font-size: 34px; color: var(--kpiValue);
-  line-height: 1.1;
+  font-family: 'Roboto', sans-serif; font-weight: 700; font-size: 22px; color: var(--kpiValue);
+  line-height: 1.1; flex-shrink: 0;
 }
-.kpi .sub { font-size: 12px; color: var(--inkMuted); }
+.kpi .status { font-size: 10px; color: var(--inkMuted); letter-spacing: .3px; }
+.kpi .status.on { color: var(--getinGreen); font-weight: 600; }
 #canvasWrap { position: relative; }
 canvas { display: block; width: 100%; height: auto; border-radius: 2px; cursor: pointer;
   box-shadow: 0 3px 6px rgba(0,0,0,.16), 0 3px 6px rgba(0,0,0,.23); }
@@ -337,16 +338,15 @@ function armarContadores(){
     const kpi = document.createElement('div');
     kpi.className = 'kpi' + (t.activada ? '' : ' off');
     kpi.innerHTML = `
-      <div class="label">📡 Paseantes</div>
-      <div class="value" id="cv-${t.name.replace(/\s/g,'_')}">${t.activada ? contadores[t.name] : '—'}</div>
-      <div class="sub">${t.name} · ${t.activada ? 'antena ACTIVA' : 'antena apagada'}</div>`;
+      <div class="row"><span class="name">${t.name}</span>
+      <span class="value" id="cv-${t.name.replace(/\s/g,'_')}">${t.activada ? contadores[t.name] : '—'}</span></div>
+      <div class="status ${t.activada ? 'on' : ''}">${t.activada ? '● ANTENA ACTIVA' : 'antena apagada'}</div>`;
     document.getElementById(LADOS[t.name]).appendChild(kpi);
   });
   const tot = document.createElement('div');
   tot.className = 'kpi'; tot.id = 'kpi-totales';
-  tot.innerHTML = `<div class="label">👥 Personas en plaza</div>
-    <div class="value" id="cv-PERSONAS">${personas.length}</div>
-    <div class="sub">Total pases: <b id="cv-TOTAL">${totalPases()}</b> · antenas activas: <b id="cv-NANT">${activas().length}</b></div>`;
+  tot.innerHTML = `<div class="row"><span class="name">👥 Plaza</span><span class="value" id="cv-PERSONAS">${personas.length}</span></div>
+    <div class="status">Pases: <b id="cv-TOTAL">${totalPases()}</b> · antenas activas: <b id="cv-NANT">${activas().length}</b></div>`;
   document.getElementById('panelIzq').prepend(tot);
 }
 function refreshKpi(t){
