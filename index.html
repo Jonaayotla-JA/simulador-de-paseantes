@@ -222,20 +222,20 @@ const tiendas = [];
   const nombresTop = ["Aurora","Zapatería Sol","Optimax","Farmacia VIDA","Cellpoint"];
   const nombresBottom = ["Dulcería Mia","SportZone","Lumi Hogar","Café Aroma","Regalos Luna"];
   for (let i=0;i<cols;i++){
-    tiendas.push({ x: margin + i*(tw+gap), y: 28, w: tw, h: th, name: nombresTop[i], antena: i===1 || i===3, activada: false });
+    tiendas.push({ x: margin + i*(tw+gap), y: 28, w: tw, h: th, name: nombresTop[i], activada: false });
   }
   for (let i=0;i<cols;i++){
-    tiendas.push({ x: margin + i*(tw+gap), y: H-28-th, w: tw, h: th, name: nombresBottom[i], antena: i===2, activada: false });
+    tiendas.push({ x: margin + i*(tw+gap), y: H-28-th, w: tw, h: th, name: nombresBottom[i], activada: false });
   }
-  tiendas.push({ x: 28, y: 200, w: 70, h: 130, name: "Moda Urban", antena: true, activada: false });
-  tiendas.push({ x: W-28-70, y: 200, w: 70, h: 130, name: "Belleza Total", antena: false, activada: false });
+  tiendas.push({ x: 28, y: 200, w: 70, h: 130, name: "Moda Urban", activada: false });
+  tiendas.push({ x: W-28-70, y: 200, w: 70, h: 130, name: "Belleza Total", activada: false });
   tiendas.forEach(t=>{
     t.frente = t.w > t.h
       ? (t.y + t.h/2 < H/2 ? 'down' : 'up')
       : (t.x + t.w/2 < W/2 ? 'right' : 'left');
   });
 })();
-const CON_ANTENA = tiendas.filter(t=>t.antena);
+const CON_ANTENA = tiendas; // todas las tiendas pueden activar antena
 const activas = () => tiendas.filter(t=>t.activada);
 
 function deteccionRect(t){
@@ -326,10 +326,11 @@ function reset(){
 }
 
 // ================= KPIs laterales =================
-const LADOS = {
-  'Zapatería Sol':'panelIzq', 'Farmacia VIDA':'panelDer',
-  'Lumi Hogar':'panelIzq', 'Moda Urban':'panelDer'
-};
+const LADOS = {};
+(function repartirKpis(){
+  // reparte 6 KPIs a cada panel
+  tiendas.forEach((t,i)=>{ LADOS[t.name] = (i % 2 === 0) ? 'panelIzq' : 'panelDer'; });
+})();
 function armarContadores(){
   ['panelIzq','panelDer'].forEach(id=>document.getElementById(id).innerHTML='');
   CON_ANTENA.forEach(t=>{
@@ -383,9 +384,13 @@ function draw(){
     ctx.fillStyle = (isA ? PAL.antenaTxt : PAL.tiendaTxt);
     ctx.font = '600 11px Cabin, Arial'; ctx.textAlign='center';
     ctx.fillText(t.name, t.x+t.w/2, t.y+t.h/2 + (isA? -2 : 4), t.w-10);
-    if (t.antena){
-      ctx.font = (isA ? '700 15px Roboto, Arial' : '500 11px Roboto, Arial');
-      ctx.fillText(isA ? contadores[t.name] : '📡 apagada', t.x+t.w/2, t.y+t.h/2 + (isA? 18 : 20));
+    if (isA){
+      ctx.font = '700 15px Roboto, Arial';
+      ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+18);
+    } else {
+      ctx.font = '500 10px Roboto, Arial'; ctx.globalAlpha = .7;
+      ctx.fillText('click: activar antena', t.x+t.w/2, t.y+t.h/2+20, t.w-8);
+      ctx.globalAlpha = 1;
     }
   });
 
@@ -417,7 +422,7 @@ CV.addEventListener('click', e=>{
   const rect = CV.getBoundingClientRect();
   const x = (e.clientX - rect.left) * W / rect.width;
   const y = (e.clientY - rect.top) * H / rect.height;
-  const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h && t.antena);
+  const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h);
   if (!t) return;
   t.activada = !t.activada;
   armarContadores();
