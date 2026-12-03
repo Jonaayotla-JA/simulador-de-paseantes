@@ -6,7 +6,7 @@
 <title>Simulador de Paseantes — GetIn</title>
 <link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-/* ===== Tokens GetIn (referencias-getin/getin-brand + Manual Identidad) ===== */
+/* ===== Tokens GetIn ===== */
 :root, [data-theme="light"] {
   --getinGreen: #2cae79;
   --getinBlue: #25a3ba;
@@ -17,11 +17,8 @@
   --toolbarTop: #bbbcbd; --toolbarBottom: #f6f6f7;
   --ink: #212121; --inkMuted: #666666; --fontColor: #495057;
   --containerBackground: #efefef;
-  --dashboardBackground: #eaeaea;
-  --kpiCard: #efefef; --kpiCardAlt: #e3f0ea;
-  --kpiValue: #414447; --kpiIcon: #2cae79; --kpiLabel: #414447;
-  --borderColor: #bdbdbd; --hairline: rgba(0,0,0,.12);
-  /* canvas */
+  --kpiCard: #efefef; --kpiValue: #414447; --kpiLabel: #414447;
+  --borderColor: #bdbdbd;
   --plazaBg: #e0e0e0; --pasillo: #f7f7f8; --tiendaBg: #efefef;
   --tiendaBorder: #bdbdbd; --tiendaTxt: #495057;
   --antenaBg: #2cae79; --antenaTxt: #ffffff;
@@ -33,10 +30,8 @@
   --toolbarTop: #2b2e33; --toolbarBottom: #4e5457;
   --ink: #fafafa; --inkMuted: #c6c7c8; --fontColor: #495057;
   --containerBackground: #414447;
-  --dashboardBackground: #5a5d60;
-  --kpiCard: #414447; --kpiCardAlt: #2e6f55;
-  --kpiValue: #2cae79; --kpiIcon: #fafafa; --kpiLabel: #fafafa;
-  --borderColor: rgba(255,255,255,.15); --hairline: rgba(255,255,255,.12);
+  --kpiCard: #414447; --kpiValue: #2cae79; --kpiLabel: #fafafa;
+  --borderColor: rgba(255,255,255,.15);
   --plazaBg: #373a3d; --pasillo: #2c2f33; --tiendaBg: #414447;
   --tiendaBorder: rgba(255,255,255,.15); --tiendaTxt: #e2e2e2;
   --antenaBg: #2cae79; --antenaTxt: #ffffff;
@@ -50,8 +45,6 @@ body {
   padding-top: 56px; min-height: 100vh;
   transition: background .25s, color .25s;
 }
-
-/* ===== Barra superior fija ===== */
 .topbar {
   position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 50;
   background: linear-gradient(to bottom, var(--toolbarTop), var(--toolbarBottom));
@@ -60,46 +53,31 @@ body {
 }
 .topbar .logo { height: 30px; display: flex; align-items: center; }
 .topbar .logo img { height: 30px; }
-.topbar .pill {
-  background: var(--getinGreen); color: #fff; border-radius: 4px;
-  padding: 4px 12px; display: flex; align-items: center;
-}
+.topbar .pill { background: var(--getinGreen); border-radius: 4px; padding: 4px 12px; display: flex; align-items: center; }
 .topbar .pill img { height: 22px; }
 .topbar .spacer { flex: 1; }
 .topbar .title { font-weight: 600; font-size: 18px; letter-spacing: 1px; color: var(--ink); }
 #btnTema {
   height: 36px; border-radius: 18px; border: 1px solid var(--borderColor);
   background: transparent; color: var(--ink); cursor: pointer;
-  font-family: 'Cabin', sans-serif; font-weight: 600; font-size: 13px;
-  padding: 0 16px; display: flex; align-items: center; gap: 7px;
+  font-family: 'Cabin', sans-serif; font-weight: 600; font-size: 13px; padding: 0 16px;
 }
-#btnTema:hover { border-color: var(--getinGreen); color: var(--getinGreen); }
 [data-theme="dark"] .topbar .logo.direct { display: block; }
 [data-theme="dark"] .topbar .pill { display: none; }
 [data-theme="light"] .topbar .logo.direct { display: none; }
 
-/* ===== Controles ===== */
 #controls {
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
   padding: 16px 14px 6px;
 }
 button { font-family: 'Cabin', sans-serif; }
-.btn-primary {
-  background: var(--getinGreen); color: #fff; border: none;
-  padding: 9px 22px; border-radius: 28px; font-weight: 700; font-size: 14px; cursor: pointer;
-}
-.btn-secondary {
-  background: var(--containerBackground); color: var(--fontColor); border: 1px solid var(--borderColor);
-  padding: 9px 18px; border-radius: 3px; font-weight: 500; font-size: 13px; cursor: pointer;
-}
+.btn-primary { background: var(--getinGreen); color: #fff; border: none; padding: 9px 22px; border-radius: 28px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.btn-secondary { background: var(--containerBackground); color: var(--fontColor); border: 1px solid var(--borderColor); padding: 9px 18px; border-radius: 3px; font-weight: 500; font-size: 13px; cursor: pointer; }
 .btn-primary:hover, .btn-secondary:hover { filter: brightness(1.08); }
-.ctl {
-  display: flex; align-items: center; gap: 8px;
-  background: var(--containerBackground); padding: 8px 14px; border-radius: 4px; font-size: 14px;
-}
+.ctl { display: flex; align-items: center; gap: 8px; background: var(--containerBackground); padding: 8px 14px; border-radius: 4px; font-size: 14px; }
 input[type=range] { accent-color: var(--getinGreen); }
 input[type=number] {
-  width: 64px; background: var(--appBackground); color: var(--ink);
+  width: 70px; background: var(--appBackground); color: var(--ink);
   border: 1px solid var(--borderColor); border-radius: 3px; padding: 5px 7px; font-size: 14px;
   font-family: 'Roboto', sans-serif;
 }
@@ -107,38 +85,25 @@ input[type=number] {
 .hint { text-align: center; color: var(--inkMuted); font-size: 12.5px; padding: 2px 10px 8px; }
 .hint b { color: var(--getinGreen); }
 
-/* ===== Layout: panel izq | plaza | panel der ===== */
 #main {
   display: grid; grid-template-columns: 250px minmax(0,1fr) 250px;
   gap: 16px; padding: 8px 20px 20px; align-items: start;
   max-width: 1500px; margin: 0 auto;
 }
-.side { display: flex; flex-direction: column; gap: 12px; }
-.kpi {
-  background: var(--kpiCard); border: 1px solid var(--borderColor); border-radius: 4px;
-  padding: 7px 12px; transition: background .25s;
-}
+.side { display: flex; flex-direction: column; gap: 8px; }
+.kpi { background: var(--kpiCard); border: 1px solid var(--borderColor); border-radius: 4px; padding: 6px 12px; }
 .kpi.off { opacity: .5; }
 .kpi .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.kpi .name {
-  font-family: 'Cabin', sans-serif; font-size: 12.5px; color: var(--kpiLabel); font-weight: 600;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.kpi .value {
-  font-family: 'Roboto', sans-serif; font-weight: 700; font-size: 22px; color: var(--kpiValue);
-  line-height: 1.1; flex-shrink: 0;
-}
-.kpi .status { font-size: 10px; color: var(--inkMuted); letter-spacing: .3px; }
+.kpi .name { font-size: 12.5px; color: var(--kpiLabel); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .value { font-family: 'Roboto', sans-serif; font-weight: 700; font-size: 20px; color: var(--kpiValue); line-height: 1.1; flex-shrink: 0; }
+.kpi .status { font-size: 10px; color: var(--inkMuted); }
 .kpi .status.on { color: var(--getinGreen); font-weight: 600; }
+.kpi .giroTxt { font-size: 10px; color: var(--inkMuted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #canvasWrap { position: relative; }
 canvas { display: block; width: 100%; height: auto; border-radius: 2px; cursor: pointer;
   box-shadow: 0 3px 6px rgba(0,0,0,.16), 0 3px 6px rgba(0,0,0,.23); }
 
-/* Leyenda */
-#legend {
-  display: flex; gap: 16px; padding: 6px 0 14px; color: var(--inkMuted);
-  font-size: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
-}
+#legend { display: flex; gap: 16px; padding: 6px 0 14px; color: var(--inkMuted); font-size: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .sw { display:inline-block; width:12px; height:12px; border-radius:2px; margin-right:5px; vertical-align:-2px; }
 footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-size: 12px; }
 @media (max-width: 1100px) {
@@ -146,6 +111,26 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   .side { flex-direction: row; flex-wrap: wrap; }
   .kpi { flex: 1 1 200px; }
 }
+
+/* Modal personalización */
+#modal {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100;
+  display: none; align-items: center; justify-content: center;
+}
+#modal.open { display: flex; }
+#modalBox {
+  background: var(--appBackground); color: var(--ink); border: 1px solid var(--borderColor);
+  border-radius: 18px; padding: 24px; min-width: 300px; max-width: 380px;
+  box-shadow: 0 8px 9px -5px rgba(0,0,0,.2), 0 15px 22px 2px rgba(0,0,0,.14);
+}
+#modalBox h3 { font-size: 18px; margin-bottom: 4px; }
+#modalBox .giroActual { color: var(--getinGreen); font-size: 13px; font-weight: 600; margin-bottom: 14px; }
+#modalBox label { display: block; font-size: 13px; color: var(--inkMuted); margin-bottom: 6px; }
+#modalBox select {
+  width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--borderColor);
+  background: var(--containerBackground); color: var(--ink); font-family: 'Cabin',sans-serif; font-size: 14px;
+}
+#modalBox .actions { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
 </style>
 </head>
 <body>
@@ -160,19 +145,20 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
 
 <div id="controls">
   <div class="ctl">
-    <label>Personas:</label>
-    <input type="number" id="numPersonas" min="1" max="200" value="20">
-    <button id="btnReiniciar" class="btn-secondary">Reiniciar</button>
+    <label>Afluencia:</label>
+    <input type="number" id="afluencia" min="100" max="20000" step="100" value="1800">
+    <span style="font-size:12px; color:var(--inkMuted);">personas/hora</span>
   </div>
   <button id="btnPlay" class="btn-primary">▶ Play</button>
   <div class="ctl">
     <label>Velocidad:</label>
-    <input type="range" id="velSlider" min="1" max="10" value="1">
-    <span id="velTxt" style="min-width:34px; font-weight:700; font-family:'Roboto',sans-serif;">x1</span>
+    <input type="range" id="velSlider" min="1" max="20" value="10">
+    <span id="velTxt" style="min-width:38px; font-weight:700; font-family:'Roboto',sans-serif;">x10</span>
   </div>
   <div class="ctl clock"><span>⏱ <span id="tiempo">00:00</span></span></div>
+  <div class="ctl clock"><span>👥 dentro: <b id="dentro">0</b></span></div>
 </div>
-<div class="hint">🖱️ <b>Hacé click en una tienda</b> para activar / desactivar su antena. Cada tienda tiene una <b>banca dentro de su zona de detección</b>: la persona camina hasta la banca, cruza la zona (la antena la cuenta) y se queda sentada un rato.</div>
+<div class="hint">🖱️ <b>Click en una tienda</b>: activar/desactivar su antena y elegir su giro. La afluencia entra y sale por <b>2 entradas (E1/E2) + 2 escaleras (ESC1/ESC2)</b> con curva de picos; cada persona tiene su plan (destinos, vueltas, permanencia).</div>
 
 <div id="main">
   <div class="side" id="panelIzq"></div>
@@ -181,16 +167,28 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
 </div>
 
 <div id="legend">
-  <span><span class="sw" style="background:var(--tiendaBg); border:1px solid var(--borderColor)"></span>Tienda (apagada)</span>
+  <span><span class="sw" style="background:var(--tiendaBg); border:1px solid var(--borderColor)"></span>Tienda (antena apagada)</span>
   <span><span class="sw" style="background:var(--antenaBg)"></span>Antena activa</span>
   <span><span class="sw" style="background:#8a6f4d"></span>Banca</span>
+  <span><span class="sw" style="background:#c9a227"></span>Entrada</span>
+  <span><span class="sw" style="background:#7a8a99"></span>Escalera</span>
   <span><span class="sw" id="swPersona" style="border-radius:50%"></span>Paseante</span>
-  <span><span class="sw" style="background:var(--deteccion)"></span>Zona de detección</span>
 </div>
-<footer>Getin México © 2026 · Entrar a la zona de detección (pasando o sentándose en la banca) = 1 paseante</footer>
+<footer>Getin México © 2026 · Zona de detección = frente de la tienda · Personas con plan: destinos por giro, vueltas y permanencia</footer>
+
+<div id="modal"><div id="modalBox">
+  <h3 id="mName">Tienda</h3>
+  <div class="giroActual" id="mGiro">giro</div>
+  <label>Giro comercial (catálogo):</label>
+  <select id="mSelect"></select>
+  <div class="actions">
+    <button class="btn-secondary" id="mToggleAntena">Activar antena</button>
+    <button class="btn-primary" id="mClose">Cerrar</button>
+  </div>
+</div></div>
 
 <script>
-// ================= Config =================
+// ================= Canvas =================
 const CV = document.getElementById('cv'), ctx = CV.getContext('2d');
 const W = 960, H = 620;
 function fitCanvas(){
@@ -213,7 +211,42 @@ function palette(){
 }
 let PAL = palette();
 
-// layout: 12 tiendas alrededor, pasillos al centro
+// ================= TABLA 1 (catálogo + participación) + TABLA 4 (permanencia) =================
+// p = participación destino (% ABSOLUTO), tp = promedio min, r = [min,max] min
+const GIROS = [
+  { nombre:'Supermercados y autoservicio',    p:18, tp:35,  r:[20,60] },
+  { nombre:'Tiendas departamentales',         p:16, tp:30,  r:[15,50] },
+  { nombre:'Ropa, calzado y accesorios',      p:14, tp:20,  r:[10,35] },
+  { nombre:'Restaurantes y comida rápida',    p:13, tp:50,  r:[20,80] },
+  { nombre:'Cines',                           p:10, tp:120, r:[90,160] },
+  { nombre:'Servicios financieros',           p:7,  tp:15,  r:[5,30] },
+  { nombre:'Gimnasios y fitness',             p:6,  tp:75,  r:[45,110] },
+  { nombre:'Electrónica, tecnología y hogar', p:6,  tp:25,  r:[10,45] },
+  { nombre:'Farmacias y salud',               p:5,  tp:12,  r:[5,25] },
+  { nombre:'Entretenimiento y recreación',    p:5,  tp:60,  r:[30,100] }
+];
+
+// TABLA 2 + 2b: tipos de visitante (% mezcla + rango de establecimientos)
+const TIPOS = [
+  { nombre:'rápida',     p:25, lo:1, hi:2 },
+  { nombre:'habitual',   p:35, lo:2, hi:3 },
+  { nombre:'compras',    p:25, lo:3, hi:5 },
+  { nombre:'recreativa', p:15, lo:4, hi:6 }
+];
+
+// TABLA 3: vueltas antes de entrar (distribución global)
+const VUELTAS = [[1,40],[2,30],[3,20],[4,10]];
+
+// TABLA 5 (defaults definidos por Jarvis, todo configurable el flujo total):
+// accesos de entrada/salida y su reparto
+const ACCESOS = [
+  { nombre:'Entrada 1', tipo:'entrada',  p:35, x:130, y:315, s:1903 },
+  { nombre:'Entrada 2', tipo:'entrada',  p:35, x:830, y:315, s:867  },
+  { nombre:'Escalera 1', tipo:'escalera', p:15, x:380, y:480, s:1485 },
+  { nombre:'Escalera 2', tipo:'escalera', p:15, x:700, y:480, s:1165 }
+];
+
+// ================= Layout =================
 const tiendas = [];
 (function buildLayout(){
   const cols = 5;
@@ -222,21 +255,20 @@ const tiendas = [];
   const th = 95;
   const nombresTop = ["Aurora","Zapatería Sol","Optimax","Farmacia VIDA","Cellpoint"];
   const nombresBottom = ["Dulcería Mia","SportZone","Lumi Hogar","Café Aroma","Regalos Luna"];
-  for (let i=0;i<cols;i++){
-    tiendas.push({ x: margin + i*(tw+gap), y: 28, w: tw, h: th, name: nombresTop[i], activada: false });
-  }
-  for (let i=0;i<cols;i++){
-    tiendas.push({ x: margin + i*(tw+gap), y: H-28-th, w: tw, h: th, name: nombresBottom[i], activada: false });
-  }
-  tiendas.push({ x: 28, y: 200, w: 70, h: 130, name: "Moda Urban", activada: false });
-  tiendas.push({ x: W-28-70, y: 200, w: 70, h: 130, name: "Belleza Total", activada: false });
+  for (let i=0;i<cols;i++)
+    tiendas.push({ x: margin + i*(tw+gap), y: 28, w: tw, h: th, name: nombresTop[i], activada:false, dentro:0, entradas:0 });
+  for (let i=0;i<cols;i++)
+    tiendas.push({ x: margin + i*(tw+gap), y: H-28-th, w: tw, h: th, name: nombresBottom[i], activada:false, dentro:0, entradas:0 });
+  tiendas.push({ x: 28, y: 200, w: 70, h: 130, name: "Moda Urban", activada:false, dentro:0, entradas:0 });
+  tiendas.push({ x: W-28-70, y: 200, w: 70, h: 130, name: "Belleza Total", activada:false, dentro:0, entradas:0 });
   tiendas.forEach(t=>{
     t.frente = t.w > t.h
       ? (t.y + t.h/2 < H/2 ? 'down' : 'up')
       : (t.x + t.w/2 < W/2 ? 'right' : 'left');
+    t.giro = GIROS[Math.floor(Math.random()*GIROS.length)];  // giro inicial al azar, personalizable
   });
 })();
-const CON_ANTENA = tiendas; // todas las tiendas pueden activar antena
+const CON_ANTENA = tiendas;
 const activas = () => tiendas.filter(t=>t.activada);
 
 function deteccionRect(t){
@@ -251,85 +283,132 @@ function deteccionRect(t){
 
 const PASILLO_TOP = 135, PASILLO_H = H - 135 - 125;
 
-// ===== Bancas: una banca por tienda, dentro de su banda de detección, con offset
-// aleatorio-fijo (determinista) para que no estén todas centradas. =====
+// ===== Bancas: una por tienda, dentro de su banda, offsets variados =====
 const bancas = tiendas.map((t,i)=>{
   const z = deteccionRect(t);
-  const fr = [0.25, 0.7, 0.45, 0.85, 0.15, 0.6][i % 6];   // offset por tienda
+  const fr = [0.25, 0.7, 0.45, 0.85, 0.15, 0.6][i % 6];
   const esHoriz = t.w > t.h;
   const x = esHoriz ? z.x + z.w*fr : z.x + z.w/2;
   const y = esHoriz ? z.y + z.h/2 : z.y + z.h*fr;
   return { x, y, tienda: t };
 });
 
+// ================= Perímetro de vueltas =================
+const LOOP = { x1:130, y1:145, x2:830, y2:480 };
+const LOOP_TOP = LOOP.x2-LOOP.x1, LOOP_R = LOOP.y2-LOOP.y1;
+const LOOP_P = 2*(LOOP_TOP + LOOP_R);
+function loopPos(s){
+  s = ((s % LOOP_P) + LOOP_P) % LOOP_P;
+  if (s < LOOP_TOP) return { x: LOOP.x1 + s, y: LOOP.y1 };
+  s -= LOOP_TOP;
+  if (s < LOOP_R) return { x: LOOP.x2, y: LOOP.y1 + s };
+  s -= LOOP_R;
+  if (s < LOOP_TOP) return { x: LOOP.x2 - s, y: LOOP.y2 };
+  s -= LOOP_TOP;
+  return { x: LOOP.x1, y: LOOP.y2 - s };
+}
+
+// ================= TABLA 5: flujo con picos =================
+function peakWeights(){
+  const ws = [];
+  for (let m=0;m<60;m++){
+    const w = 0.55
+      + 1.05*Math.exp(-((m-30)**2)/(2*10*10))   // pico comida ~min 30
+      + 0.65*Math.exp(-((m-52)**2)/(2*7*7));    // pico tarde ~min 52
+    ws.push(w);
+  }
+  const total = ws.reduce((a,b)=>a+b,0);
+  return ws.map(w => w*60/total);   // media = 1
+}
+const PEAKS = peakWeights();
+function elegirAcceso(){
+  let r = Math.random()*100;
+  for (const a of ACCESOS){ r -= a.p; if (r<=0) return a; }
+  return ACCESOS[0];
+}
+function rollTipo(){
+  let r = Math.random()*100;
+  for (const t of TIPOS){ r -= t.p; if (r<=0) return t; }
+  return TIPOS[0];
+}
+function rollVueltas(){
+  let r = Math.random()*100;
+  for (const [v,p] of VUELTAS){ r -= p; if (r<=0) return v; }
+  return 1;
+}
+// destino por participación ABSOLUTA: si el giro no existe en la plaza, se descarta
+function elegirDestino(excluidos){
+  let r = Math.random()*100;
+  let elegido = null;
+  for (const g of GIROS){ r -= g.p; if (r<=0){ elegido = g; break; } }
+  if (!elegido) return null;
+  const posibles = tiendas.filter(t => t.giro === elegido && !excluidos.includes(t));
+  return posibles.length ? posibles[Math.floor(Math.random()*posibles.length)] : null;
+}
+
 // ================= Sim =================
 let personas = [];
-let playing = false, velocidad = 1, simTime = 0;
-let contadores = {}; tiendas.forEach(t=>contadores[t.name]=0);
+let playing = false, velocidad = 10, simTime = 0;
+let contadores = {};
+let spawnQueue = [];
+let afluencia = 1800;
+const MAX_PERSONAS = 400;
+const estado = { llegaron:0, salieron:0, porAcceso:{} };
 
-function nuevaRuta(p){
-  const ty = () => PASILLO_TOP + Math.random()*PASILLO_H;
-  const pts = [];
-  let px = p.x, py = p.y;
-  const n = 1 + Math.floor(Math.random()*2);
-  for (let i=0;i<n;i++){
-    const tx = 100 + Math.random()*(W-240);
-    const ny = ty();
-    pts.push({x:tx, y:py});
-    pts.push({x:tx, y:ny});
-    px = tx; py = ny;
+function planPrograma(){
+  spawnQueue = [];
+  const base = simTime;
+  for (let m=0;m<60;m++){
+    const n = afluencia/60 * PEAKS[m];
+    const entero = Math.floor(n), frac = n - entero;
+    for (let i=0;i<entero;i++) spawnQueue.push(base + m*60 + Math.random()*60);
+    if (Math.random() < frac) spawnQueue.push(base + m*60 + Math.random()*60);
   }
-  const act = activas();
-  if (act.length){
-    const visitas = 1 + (Math.random() < 0.5 ? 1 : 0);
-    act.slice().sort(()=>Math.random()-0.5).slice(0, visitas).forEach(t=>{
-      const z = deteccionRect(t);
-      const centro = { x: z.x + z.w/2, y: z.y + z.h/2 };
-      pts.push({x: centro.x, y: py});
-      pts.push({x: centro.x, y: centro.y});
-      px = centro.x; py = centro.y;
-    });
-  }
-  // 35% de las vueltas: la persona va a sentarse en la banca que está dentro de la
-  // zona de detección de una tienda (el conteo lo da el CRUCE de la zona, igual que un pase)
-  if (Math.random() < 0.35){
-    const b = bancas[Math.floor(Math.random()*bancas.length)];
-    pts.push({ x: b.x, y: py });          // horizontal hasta la tienda
-    pts.push({ x: b.x, y: b.y, banca: true }); // entra a la zona y se sienta
-  }
-  p.ruta = pts;
+  spawnQueue.sort((a,b)=>a-b);
 }
 
 function crearPersona(){
+  const tipo = rollTipo();
+  const nDests = tipo.lo + Math.floor(Math.random()*(tipo.hi-tipo.lo+1));
+  const dests = []; const excl = [];
+  for (let i=0;i<nDests;i++){
+    const d = elegirDestino(excl);
+    if (d){ dests.push(d); excl.push(d); }
+  }
+  const acceso = elegirAcceso();
   const p = {
-    x: 110 + Math.random()*(W-260),
-    y: PASILLO_TOP + Math.random()*PASILLO_H,
-    speed: 18 + Math.random()*34,
-    ruta: null,
-    dentro: {},
-    reanudar: 0,
-    r: 5
+    tipo: tipo.nombre,
+    dests, destIdx: 0,
+    vueltasRest: rollVueltas(),
+    lapsDone: 0, lastS: null,
+    s: acceso.s,
+    dir: Math.random() < 0.5 ? 1 : -1,
+    speed: 22 + Math.random()*20,
+    x: acceso.x, y: acceso.y,
+    state: 'walking',
+    wakeAt: 0, destActual: null,
+    reanudar: 0, r: 4.5,
+    dentro: {}
   };
-  nuevaRuta(p);
+  estado.llegaron++;
+  estado.porAcceso[acceso.nombre] = (estado.porAcceso[acceso.nombre]||0)+1;
   return p;
 }
 
 function reset(){
-  const n = parseInt(document.getElementById('numPersonas').value)||20;
-  personas = Array.from({length:n}, crearPersona);
+  personas = [];
   simTime = 0;
-  tiendas.forEach(t=>contadores[t.name]=0);
-  document.getElementById('tiempo').textContent = "00:00";
+  tiendas.forEach(t=>{ contadores[t.name]=0; t.dentro=0; t.entradas=0; });
+  estado.llegaron = 0; estado.salieron = 0; estado.porAcceso = {};
+  afluencia = parseInt(document.getElementById('afluencia').value) || 1800;
+  planPrograma();
   armarContadores();
   draw();
 }
 
-// ================= KPIs laterales =================
+// ================= KPIs =================
 const LADOS = {};
-(function repartirKpis(){
-  // reparte 6 KPIs a cada panel
-  tiendas.forEach((t,i)=>{ LADOS[t.name] = (i % 2 === 0) ? 'panelIzq' : 'panelDer'; });
-})();
+tiendas.forEach((t,i)=>{ LADOS[t.name] = (i % 2 === 0) ? 'panelIzq' : 'panelDer'; });
 function armarContadores(){
   ['panelIzq','panelDer'].forEach(id=>document.getElementById(id).innerHTML='');
   CON_ANTENA.forEach(t=>{
@@ -338,22 +417,34 @@ function armarContadores(){
     kpi.innerHTML = `
       <div class="row"><span class="name">${t.name}</span>
       <span class="value" id="cv-${t.name.replace(/\s/g,'_')}">${t.activada ? contadores[t.name] : '—'}</span></div>
-      <div class="status ${t.activada ? 'on' : ''}">${t.activada ? '● ANTENA ACTIVA' : 'antena apagada'}</div>`;
+      <div class="giroTxt">${t.giro.nombre}</div>
+      <div class="status ${t.activada ? 'on' : ''}" id="kpiRow-${t.name.replace(/\s/g,'_')}">${t.activada ? `● ACTIVA · entradas: ${t.entradas}` : 'antena apagada'}</div>`;
     document.getElementById(LADOS[t.name]).appendChild(kpi);
   });
   const tot = document.createElement('div');
-  tot.className = 'kpi'; tot.id = 'kpi-totales';
-  tot.innerHTML = `<div class="row"><span class="name">👥 Plaza</span><span class="value" id="cv-PERSONAS">${personas.length}</span></div>
-    <div class="status">Pases: <b id="cv-TOTAL">${totalPases()}</b> · antenas activas: <b id="cv-NANT">${activas().length}</b></div>`;
+  tot.className = 'kpi';
+  tot.innerHTML = `<div class="row"><span class="name">📊 Plaza</span><span class="value" id="cv-LLEG">${estado.llegaron}</span></div>
+    <div class="status">llegaron · salieron: <b id="cv-SAL">0</b> · pases: <b id="cv-TOT">${totalPases()}</b></div>
+    <div class="status" id="cv-ACCES" style="margin-top:2px;"></div>`;
   document.getElementById('panelIzq').prepend(tot);
+  refreshTotales();
 }
 function refreshKpi(t){
   const el = document.getElementById('cv-'+t.name.replace(/\s/g,'_'));
   if (el) el.textContent = t.activada ? contadores[t.name] : '—';
-  const tot = document.getElementById('cv-TOTAL');
-  if (tot) tot.textContent = totalPases();
-  const nant = document.getElementById('cv-NANT');
-  if (nant) nant.textContent = activas().length;
+  const row = document.getElementById('kpiRow-'+t.name.replace(/\s/g,'_'));
+  if (row && t.activada) row.textContent = `● ACTIVA · entradas: ${t.entradas}`;
+  const totP = document.getElementById('cv-TOT');
+  if (totP) totP.textContent = totalPases();
+}
+function refreshTotales(){
+  const sal = document.getElementById('cv-SAL');
+  if (sal) sal.textContent = estado.salieron;
+  const leg = document.getElementById('cv-LLEG');
+  if (leg) leg.textContent = estado.llegaron;
+  document.getElementById('dentro').textContent = personas.length;
+  const acc = document.getElementById('cv-ACCES');
+  if (acc) acc.innerHTML = ACCESOS.map(a=>`${a.nombre==='Entrada 1'?'E1':a.nombre==='Entrada 2'?'E2':a.nombre==='Escalera 1'?'ESC1':'ESC2'}: ${estado.porAcceso[a.nombre]||0}`).join(' · ');
 }
 function totalPases(){ return activas().reduce((a,t)=>a+contadores[t.name],0); }
 
@@ -363,9 +454,8 @@ function draw(){
   document.getElementById('swPersona').style.background = PAL.persona;
   ctx.fillStyle = PAL.plaza; ctx.fillRect(0,0,W,H);
   ctx.fillStyle = PAL.pasillo;
-  ctx.fillRect(100, PASILLO_TOP, W-200, PASILLO_H);
+  ctx.fillRect(100, PASILLO_TOP, W-240, PASILLO_H);
 
-  // zonas de detección: banda del FRENTE de cada tienda activa (como la antena real)
   tiendas.forEach(t=>{
     if (!t.activada) return;
     const z = deteccionRect(t);
@@ -382,14 +472,36 @@ function draw(){
     roundRect(t.x+.75,t.y+.75,t.w-1.5,t.h-1.5,4); ctx.stroke();
     ctx.fillStyle = (isA ? PAL.antenaTxt : PAL.tiendaTxt);
     ctx.font = '600 11px Cabin, Arial'; ctx.textAlign='center';
-    ctx.fillText(t.name, t.x+t.w/2, t.y+t.h/2 + (isA? -2 : 4), t.w-10);
+    ctx.fillText(t.name, t.x+t.w/2, t.y+t.h/2 - 6, t.w-10);
+    ctx.globalAlpha = isA ? .85 : .6;
+    ctx.font = '400 9px Cabin, Arial';
+    let g = t.giro.nombre; if (g.length>18) g = g.slice(0,17)+'…';
+    ctx.fillText(g, t.x+t.w/2, t.y+t.h/2 + 6, t.w-8);
+    ctx.globalAlpha = 1;
     if (isA){
-      ctx.font = '700 15px Roboto, Arial';
-      ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+18);
+      ctx.font = '700 13px Roboto, Arial';
+      ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+22);
+    }
+    if (t.dentro>0){
+      ctx.font = '500 9px Roboto, Arial';
+      ctx.fillStyle = isA ? PAL.antenaTxt : PAL.tiendaTxt;
+      ctx.fillText('👥 '+t.dentro, t.x+t.w/2, t.y+t.h-6);
+    }
+  });
+
+  ACCESOS.forEach(a=>{
+    if (a.tipo==='entrada'){
+      ctx.fillStyle = '#c9a227';
+      ctx.fillRect(a.x-14, a.y-7, 28, 14);
+      ctx.fillStyle='#fff'; ctx.font='700 7px Arial'; ctx.textAlign='center';
+      ctx.fillText(a.nombre==='Entrada 1'?'E1':'E2', a.x, a.y+2);
     } else {
-      ctx.font = '500 10px Roboto, Arial'; ctx.globalAlpha = .7;
-      ctx.fillText('click: activar antena', t.x+t.w/2, t.y+t.h/2+20, t.w-8);
-      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#7a8a99';
+      ctx.fillRect(a.x-16, a.y-9, 32, 18);
+      ctx.strokeStyle='#fff'; ctx.lineWidth=1;
+      for (let i=-12;i<=12;i+=6){ ctx.beginPath(); ctx.moveTo(a.x+i,a.y-9); ctx.lineTo(a.x-i*0.5,a.y+9); ctx.stroke(); }
+      ctx.fillStyle='#fff'; ctx.font='700 7px Arial'; ctx.textAlign='center';
+      ctx.fillText(a.nombre==='Escalera 1'?'ESC1':'ESC2', a.x, a.y+18);
     }
   });
 
@@ -398,10 +510,10 @@ function draw(){
     roundRect(b.x-16, b.y-5, 32, 8, 3); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.18)';
     ctx.fillRect(b.x-16, b.y-9, 32, 3);
-    ctx.fillRect(b.x-14, b.y+3, 3, 5); ctx.fillRect(b.x+11, b.y+3, 3, 5);
   });
 
   personas.forEach(p=>{
+    if (p.state === 'inStore') return;
     const sentada = simTime < p.reanudar;
     ctx.beginPath(); ctx.arc(p.x, p.y, sentada ? 6 : p.r, 0, Math.PI*2);
     ctx.fillStyle = PAL.persona; ctx.fill();
@@ -416,33 +528,120 @@ function roundRect(x,y,w,h,r){
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
 }
 
-// ================= Click: activar/desactivar antena =================
-CV.addEventListener('click', e=>{
-  const rect = CV.getBoundingClientRect();
-  const x = (e.clientX - rect.left) * W / rect.width;
-  const y = (e.clientY - rect.top) * H / rect.height;
-  const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h);
-  if (!t) return;
-  t.activada = !t.activada;
-  armarContadores();
-  draw();
-});
-
 // ================= Loop =================
 let lastTs = null;
 function loop(ts){
   requestAnimationFrame(loop);
   if (!playing){ lastTs = null; draw(); return; }
   if (lastTs === null) lastTs = ts;
-  let dt = (ts - lastTs)/1000 * velocidad;
-  if (dt > 0.2) dt = 0.2;
+  let dt = ((ts - lastTs)/1000) * velocidad;
+  if (dt > 1) dt = 1;
   lastTs = ts;
   simTime += dt;
 
-  personas.forEach(p=>{
-    if (simTime < p.reanudar) return;   // sentada en banca
-    mover(p, dt);
-    // CONTEO: +1 solo en la transición fuera->dentro de la ZONA DEL FRENTE de cada tienda activa
+  // llegadas
+  while (spawnQueue.length && spawnQueue[0] <= simTime){
+    spawnQueue.shift();
+    if (personas.length < MAX_PERSONAS) personas.push(crearPersona());
+  }
+  if (spawnQueue.length === 0) planPrograma();   // nueva hora
+
+  personas.forEach(step);
+  for (let i=personas.length-1;i>=0;i--){
+    if (personas[i].salio){ estado.salieron++; personas.splice(i,1); }
+  }
+
+  const mm = Math.floor((simTime%3600)/60), ss = Math.floor(simTime%60);
+  document.getElementById('tiempo').textContent =
+    String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+  refreshTotales();
+  draw();
+}
+
+function step(p, dt){
+  if (p.state === 'inStore'){
+    if (simTime >= p.wakeAt){
+      const t = p.destActual;
+      t.dentro = Math.max(0, t.dentro-1);
+      refreshKpi(t);
+      p.destIdx++;
+      p.state = 'walking';
+      p.lastS = null;
+      if (p.destIdx >= p.dests.length){
+        p.state = 'exiting';
+        p.exitAcceso = elegirAcceso();
+        p.exitS = p.exitAcceso.s;
+        p.dir = (p.s <= p.exitS) ? 1 : -1;
+      } else {
+        p.vueltasRest = rollVueltas();
+        p.lapsDone = 0;
+      }
+    }
+    return;
+  }
+  if (simTime < p.reanudar) return;
+
+  if (p.state === 'walking'){
+    const prevS = p.s;
+    p.s += p.dir * p.speed * dt;
+    // mantener s dentro del perímetro y detectar vuelta completa al envolver
+    if (p.s >= LOOP_P || p.s < 0){
+      p.s = ((p.s % LOOP_P) + LOOP_P) % LOOP_P;
+      p.lapsDone++;
+    }
+    const pos = loopPos(p.s);
+    p.x = pos.x; p.y = pos.y;
+    p.lastS = p.s;
+    // sentarse en banca de tienda activa al pasar cerca
+    if (Math.random() < 0.15*dt*velocidad/velocidad){
+      const b = bancas.find(b => b.tienda.activada && Math.abs(b.x-pos.x) < 8 && Math.abs(b.y-pos.y) < 24);
+      if (b){
+        p.reanudar = simTime + 10 + Math.random()*30;
+        p.x = b.x; p.y = b.y;
+      }
+    }
+    if (p.destIdx < p.dests.length && p.lapsDone >= p.vueltasRest){
+      const t = p.dests[p.destIdx];
+      const z = deteccionRect(t);
+      p.state = 'toStore';
+      p.target = { x: z.x + z.w/2, y: z.y + z.h/2 };
+      p.lastS = null;
+    }
+  }
+  else if (p.state === 'toStore'){
+    const dx = p.target.x - p.x, dy = p.target.y - p.y;
+    const d = Math.hypot(dx,dy);
+    const dist = p.speed*dt;
+    if (d <= dist){
+      p.x = p.target.x; p.y = p.target.y;
+      const t = p.dests[p.destIdx];
+      t.entradas++; t.dentro++;
+      p.state = 'inStore';
+      const g = t.giro;
+      p.wakeAt = simTime + (g.r[0] + Math.random()*(g.r[1]-g.r[0]))*60;
+      p.destActual = t;
+      refreshKpi(t);
+    } else { p.x += dx/d*dist; p.y += dy/d*dist; }
+  }
+  else if (p.state === 'exiting'){
+    const prevS = p.s;
+    const a = p.exitAcceso;
+    // caminar hasta el s del acceso
+    const dist = p.speed*dt;
+    const delta = ((a.s - p.s)*p.dir + LOOP_P) % LOOP_P;   // distancia hacia el acceso
+    if (delta <= dist){
+      p.s = a.s;
+      const pos = loopPos(p.s); p.x = pos.x; p.y = pos.y;
+      p.salio = true;
+      estado.salieron++;
+    } else {
+      p.s += p.dir * dist;
+      const pos = loopPos(p.s); p.x = pos.x; p.y = pos.y;
+    }
+  }
+
+  // conteo por zona de detección (frente de tienda): solo si no está en tienda
+  if (p.state !== 'inStore'){
     activas().forEach(t=>{
       const z = deteccionRect(t);
       const adentro = (p.x >= z.x && p.x <= z.x+z.w && p.y >= z.y && p.y <= z.y+z.h);
@@ -452,44 +651,55 @@ function loop(ts){
       }
       p.dentro[t.name] = adentro;
     });
-  });
-
-  const m = Math.floor(simTime/60), s = Math.floor(simTime%60);
-  document.getElementById('tiempo').textContent =
-    String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
-  draw();
-}
-function totalPases(){ return activas().reduce((a,t)=>a+contadores[t.name],0); }
-
-function mover(p, dt){
-  if (!p.ruta || p.ruta.length===0) nuevaRuta(p);
-  let dist = p.speed*dt;
-  while (dist>0 && p.ruta.length){
-    const tgt = p.ruta[0];
-    const dx = tgt.x-p.x, dy = tgt.y-p.y;
-    const d = Math.hypot(dx,dy);
-    if (d<=dist){
-      p.x=tgt.x; p.y=tgt.y; p.ruta.shift(); dist-=d;
-      if (tgt.banca){
-        // se sienta en la banca (el paseante ya fue contado por entrar a la zona,
-        // con el mismo mecanismo de siempre). Queda quieto un rato y después sigue.
-        p.reanudar = simTime + 8 + Math.random()*14;
-      }
-    } else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
   }
-  if (p.ruta.length===0) nuevaRuta(p);
 }
+
+// ================= Modal personnalisation =================
+const modal = document.getElementById('modal');
+let tiendaModal = null;
+CV.addEventListener('click', e=>{
+  const rect = CV.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * W / rect.width;
+  const y = (e.clientY - rect.top) * H / rect.height;
+  const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h);
+  if (!t) return;
+  tiendaModal = t;
+  document.getElementById('mName').textContent = t.name;
+  document.getElementById('mGiro').textContent = 'Giro actual: ' + t.giro.nombre;
+  const sel = document.getElementById('mSelect');
+  sel.innerHTML = GIROS.map((g,i)=>`<option value="${i}" ${g===t.giro?'selected':''}>${g.nombre} · destino ${g.p}% · ${g.r[0]}-${g.r[1]} min</option>`).join('');
+  document.getElementById('mToggleAntena').textContent = t.activada ? '🔴 Apagar antena' : '🟢 Activar antena';
+  modal.classList.add('open');
+});
+document.getElementById('mClose').addEventListener('click', ()=> modal.classList.remove('open'));
+document.getElementById('mSelect').addEventListener('change', e=>{
+  if (!tiendaModal) return;
+  tiendaModal.giro = GIROS[+e.target.value];
+  document.getElementById('mGiro').textContent = 'Giro actual: ' + tiendaModal.giro.nombre;
+  armarContadores(); draw();
+});
+document.getElementById('mToggleAntena').addEventListener('click', ()=>{
+  if (!tiendaModal) return;
+  tiendaModal.activada = !tiendaModal.activada;
+  document.getElementById('mToggleAntena').textContent = tiendaModal.activada ? '🔴 Apagar antena' : '🟢 Activar antena';
+  armarContadores(); draw();
+});
+modal.addEventListener('click', e=>{ if (e.target===modal) modal.classList.remove('open'); });
 
 // ================= Controles =================
 document.getElementById('btnPlay').addEventListener('click', ()=>{
   playing = !playing;
+  if (playing && spawnQueue.length === 0) planPrograma();
   document.getElementById('btnPlay').textContent = playing ? '⏸ Pausa' : '▶ Play';
 });
 document.getElementById('velSlider').addEventListener('input', e=>{
   velocidad = parseInt(e.target.value);
   document.getElementById('velTxt').textContent = 'x'+velocidad;
 });
-document.getElementById('btnReiniciar').addEventListener('click', reset);
+document.getElementById('afluencia').addEventListener('change', ()=>{
+  afluencia = parseInt(document.getElementById('afluencia').value) || 1800;
+  planPrograma();
+});
 document.getElementById('btnTema').addEventListener('click', ()=>{
   const root = document.documentElement;
   const oscuro = root.getAttribute('data-theme') === 'dark';
