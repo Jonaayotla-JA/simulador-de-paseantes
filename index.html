@@ -384,7 +384,7 @@ function crearPersona(){
     lapsDone: 0, lastS: null,
     s: acceso.s,
     dir: Math.random() < 0.5 ? 1 : -1,
-    speed: 9 + Math.random()*8,   // px/s de simulación — caminata realista de paseante
+    speed: 1.2 + Math.random()*1.3,   // px/s de simulación — a x1 se ve paso human~ (≈7-15 px/s reales)
     x: acceso.x, y: acceso.y,
     state: 'walking',
     wakeAt: 0, destActual: null,
@@ -552,7 +552,7 @@ function loop(ts){
   }
   if (spawnQueue.length === 0) planPrograma();   // nueva hora
 
-  personas.forEach(step);
+  personas.forEach(p => step(p, dt));
   for (let i=personas.length-1;i>=0;i--){
     if (personas[i].salio){ estado.salieron++; personas.splice(i,1); }
   }
