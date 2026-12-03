@@ -51,11 +51,11 @@ body {
   transition: background .25s, color .25s;
 }
 
-/* ===== Barra superior fija (toolbar 56px, degradado tokens) ===== */
+/* ===== Barra superior fija ===== */
 .topbar {
   position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 50;
   background: linear-gradient(to bottom, var(--toolbarTop), var(--toolbarBottom));
-  box-shadow: 0 2px 4px -1px rgba(0,0,0,.2), 0 4px 5px 0 rgba(0,0,0,.14); /* elevation-4 */
+  box-shadow: 0 2px 4px -1px rgba(0,0,0,.2), 0 4px 5px 0 rgba(0,0,0,.14);
   display: flex; align-items: center; gap: 14px; padding: 0 18px;
 }
 .topbar .logo { height: 30px; display: flex; align-items: center; }
@@ -104,6 +104,8 @@ input[type=number] {
   font-family: 'Roboto', sans-serif;
 }
 .clock { color: var(--inkMuted); font-family: 'Roboto', sans-serif; font-weight: 500; }
+.hint { text-align: center; color: var(--inkMuted); font-size: 12.5px; padding: 2px 10px 8px; }
+.hint b { color: var(--getinGreen); }
 
 /* ===== Layout: panel izq | plaza | panel der ===== */
 #main {
@@ -117,6 +119,7 @@ input[type=number] {
   padding: 14px 16px; transition: background .25s;
   box-shadow: 0 3px 1px -2px rgba(0,0,0,.2), 0 2px 2px 0 rgba(0,0,0,.14), 0 1px 5px 0 rgba(0,0,0,.12);
 }
+.kpi.off { opacity: .55; }
 .kpi .label {
   font-family: 'Cabin', sans-serif; font-size: 14px; color: var(--kpiLabel);
   display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
@@ -127,7 +130,7 @@ input[type=number] {
 }
 .kpi .sub { font-size: 12px; color: var(--inkMuted); }
 #canvasWrap { position: relative; }
-canvas { display: block; width: 100%; height: auto; border-radius: 2px;
+canvas { display: block; width: 100%; height: auto; border-radius: 2px; cursor: pointer;
   box-shadow: 0 3px 6px rgba(0,0,0,.16), 0 3px 6px rgba(0,0,0,.23); }
 
 /* Leyenda */
@@ -145,9 +148,8 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
 </style>
 </head>
 <body>
-<!-- Barra superior fija -->
 <div class="topbar">
-  <span class="pill"><img id="logoPill" src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODMuNTMgNTguMjQiPjxkZWZzPjwvZGVmcz48dGl0bGU+TG9nb19HZXRpbl9CbGFuY29fSGVhZGVyPC90aXRsZT48cGF0aCBjbGFzcz0iYSIgZD0iTTE3OS42NCwxOC4zNWExMi4xNywxMi4xNywwLDAsMC05LTMuNDQsMTQuMzIsMTQuMzIsMCwwLDAtMTEuMzQsNC4zNWwtLjU0LTMuNDRoLTEwbC42OSw3LjMzVjU2Ljc2SDE2MXYtMjdhNi40OSw2LjQ5LDAsMCwxLDcuNTgtNS4zNmgwYy4zMi4wNSwyLjg3LjU0LDMuMjQsNC4xOFY1Ni43NWgxLjIybDQuNTcuMDVoMy4xOGMxLjcsMCwyLDAsMi4zNi0uNDFsLjM2LS4zNlYyOC42OEMxODMuNTQsMjguMjgsMTgzLjU1LDIyLjMzLDE3OS42NCwxOC4zNVoiPjwvcGF0aD48cmVjdCBjbGFzcz0iYSIgeD0iMTI4LjI2IiB5PSIxNS44MiIgd2lkdGg9IjExLjM1IiBoZWlnaHQ9IjQwLjgzIj48L3JlY3Q+PGVsbGlwc2UgY2xhc3M9ImEiIGN4PSIxMzQuMzIiIGN5PSI2LjMiIHJ4PSI2LjQ3IiByeT0iNi4zIj48L2VsbGlwc2U+PHBhdGggY2xhc3M9ImEiIGQ9Ik0xMTguMTIsNDUuODJsLTEuMzMsMS4zMmE2LjU3LDYuNTcsMCwwLDEtNC43NCwxLjM1LDIuODksMi44OSwwLDAsMS0yLjItMS4xLDUsNSwwLDAsMS0uODYtMy42VjI1LjY5aDEwLjEzVjE1LjgySDEwOVYxLjQ4SDk3LjQyVjQ1LjgzYzAsLjUxLS4xLDUuNDUsMy4zNiw4Ljg3LDIuMTEsMi4wOCw1LDMuMTMsOC43MSwzLjEzLjQzLDAsLjg2LDAsMS4zMSwwLC4yNiwwLDYuNDEtLjM4LDEwLTIuODNsLjgyLS41NloiPjwvcGF0aD48cGF0aCBjbGFzcz0iYSIgZD0iTTg1LjU3LDQ1LjU0Yy0uMDcuMDUtNy40Myw1LjM0LTEzLjY5LDEuNDZhOS43Miw5LjcyLDAsMCwxLTMuMjUtNS43OCwzNC42MSwzNC42MSwwLDAsMCw3Ljk0LS44NGM2LjY0LTEuNTMsMTEuMTItNSwxMi45NC0xMC4xNWExMS4zMiwxMS4zMiwwLDAsMC0uNDItOC4wOWwwLS4wOGExMC44MywxMC44MywwLDAsMC02LjEyLTYuMzZsLS4xLDBhMjEuMzcsMjEuMzcsMCwwLDAtNi4yNC0uOTUsMTcuMjMsMTcuMjMsMCwwLDAtMTIuMDgsNC40LDIzLjMxLDIzLjMxLDAsMCwwLTcsMTIuMjZjLTEuMjEsNS41Mi0uNjIsMTEuNTMsMS43NSwxNy44N2wwLDBjLjEyLjI5LDMuMTEsNy4xNCwxMyw4LjY1YTE5LjMyLDE5LjMyLDAsMCwwLDIuODUuMjFjNC41NywwLDkuNDQtMS42LDE0LjUyLTQuNzZsLjkzLS41OC0zLjg0LTguMTZaTTY4LjEzLDMyLjg3Yy4xOC0yLjA5LDEtNi4zNiw0Ljc0LTguMzQuMTQtLjA3LDMuMS0xLjQ4LDUuMDktLjM2YTIuODUsMi44NSwwLDAsMSwxLjQ5LDEuOTUsNC4zNiw0LjM2LDAsMCwxLS4zMSwyLjczLDIsMiwwLDAsMC0uMjUuMzFDNzYuODksMzEuOTQsNzIuMTcsMzIuNzQsNjguMTMsMzIuODdaIj48L3BhdGg+PHBhdGggY2xhc3M9ImEiIGQ9Ik00Ny44MSwxMC43NGMtLjU4LS41MS0xLjg3LTEuNzYtMi44OS0yLjUzYTI2LjUxLDI2LjUxLDAsMCwwLTMuNjYtMi4zaDBjLS40Mi0uMi0uODUtLjM5LTEuMjgtLjU2YTI0LjczLDI0LjczLDAsMCwwLTUuMjYtMS40MywzNi45MSwzNi45MSwwLDAsMC01LjkzLS40NUEzNC4xNSwzNC4xNSwwLDAsMCwxNy40MSw1LjMyYTI2LDI2LDAsMCwwLTkuMTMsNS4zNywyNC45NCwyNC45NCwwLDAsMC02LjA3LDguNjVBMjksMjksMCwwLDAsMCwzMC45MywzMS41MSwzMS41MSwwLDAsMCwyLDQyLjZhMjMuMjEsMjMuMjEsMCwwLDAsNS43NSw4LjU4LDI0LjgyLDI0LjgyLDAsMCwwLDguOSw1LjI2LDM1LDM1LDAsMCwwLDExLjUyLDEuOCwzOC40NywzOC40NywwLDAsMCw3LjIyLS42NiwyOC4zLDI4LjMsMCwwLDAsNi40LTJBMjAuOTMsMjAuOTMsMCwwLDAsNDcsNTIuMzUsMTQuMzksMTQuMzksMCwwLDAsNTAuNDIsNDhWMzMuNDRoMGE1LjA4LDUuMDgsMCwwLDAtNC43LTUuMDd2MEgzMy4wOGwwLS4xMnYuMTJhNS4wOSw1LjA5LDAsMCwwLDAsMTAuMThoNS4wNXY0LjYxYTE0LjI5LDE0LjI5LDAsMCwxLTQuNDUsMi4xNCwxOC4wNywxOC4wNywwLDAsMS00LjgyLjY2LDE1LjM1LDE1LjM1LDAsMCwxLTUuNDktMSwxMy44MiwxMy44MiwwLDAsMS00LjYtMi44OCwxMy40NywxMy40NywwLDAsMS0zLjE2LTQuNjcsMTYuNDcsMTYuNDcsMCwwLDEtMS4xOC02LjQ4LDE5LDE5LDAsMCwxLDEuMDctNi43LDEzLjA5LDEzLjA5LDAsMCwxLDMtNC43OEExMi4xMywxMi4xMywwLDAsMSwyMywxNi41OGExNi43NCwxNi43NCwwLDAsMSw1Ljc0LTEsMjQsMjQsMCwwLDEsMy43Ni4zMywxMS43MiwxMS43MiwwLDAsMSwxLjI4LjI4LDEyLjExLDEyLjExLDAsMCwxLDUuNjQsMy4zMWMuNTguOCw0Ljc1LDMuODUsOC45My0uMjFBNi4wNiw2LjA2LDAsMCwwLDQ3LjgxLDEwLjc0WiI+PC9wYXRoPjwvc3ZnPg==" alt="Getin"></span>
+  <span class="pill"><img src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODMuNTMgNTguMjQiPjxkZWZzPjwvZGVmcz48dGl0bGU+TG9nb19HZXRpbl9CbGFuY29fSGVhZGVyPC90aXRsZT48cGF0aCBjbGFzcz0iYSIgZD0iTTE3OS42NCwxOC4zNWExMi4xNywxMi4xNywwLDAsMC05LTMuNDQsMTQuMzIsMTQuMzIsMCwwLDAtMTEuMzQsNC4zNWwtLjU0LTMuNDRoLTEwbC42OSw3LjMzVjU2Ljc2SDE2MXYtMjdhNi40OSw2LjQ5LDAsMCwxLDcuNTgtNS4zNmgwYy4zMi4wNSwyLjg3LjU0LDMuMjQsNC4xOFY1Ni43NWgxLjIybDQuNTcuMDVoMy4xOGMxLjcsMCwyLDAsMi4zNi0uNDFsLjM2LS4zNlYyOC42OEMxODMuNTQsMjguMjgsMTgzLjU1LDIyLjMzLDE3OS42NCwxOC4zNVoiPjwvcGF0aD48cmVjdCBjbGFzcz0iYSIgeD0iMTI4LjI2IiB5PSIxNS44MiIgd2lkdGg9IjExLjM1IiBoZWlnaHQ9IjQwLjgzIj48L3JlY3Q+PGVsbGlwc2UgY2xhc3M9ImEiIGN4PSIxMzQuMzIiIGN5PSI2LjMiIHJ4PSI2LjQ3IiByeT0iNi4zIj48L2VsbGlwc2U+PHBhdGggY2xhc3M9ImEiIGQ9Ik0xMTguMTIsNDUuODJsLTEuMzMsMS4zMmE2LjU3LDYuNTcsMCwwLDEtNC43NCwxLjM1LDIuODksMi44OSwwLDAsMS0yLjItMS4xLDUsNSwwLDAsMS0uODYtMy42VjI1LjY5aDEwLjEzVjE1LjgySDEwOVYxLjQ4SDk3LjQyVjQ1LjgzYzAsLjUxLS4xLDUuNDUsMy4zNiw4Ljg3LDIuMTEsMi4wOCw1LDMuMTMsOC43MSwzLjEzLjQzLDAsLjg2LDAsMS4zMSwwLC4yNiwwLDYuNDEtLjM4LDEwLTIuODNsLjgyLS41NloiPjwvcGF0aD48cGF0aCBjbGFzcz0iYSIgZD0iTTg1LjU3LDQ1LjU0Yy0uMDcuMDUtNy40Myw1LjM0LTEzLjY5LDEuNDZhOS43Miw5LjcyLDAsMCwxLTMuMjUtNS43OCwzNC42MSwzNC42MSwwLDAsMCw3Ljk0LS44NGM2LjY0LTEuNTMsMTEuMTItNSwxMi45NC0xMC4xNWExMS4zMiwxMS4zMiwwLDAsMC0uNDItOC4wOWwwLS4wOGExMC44MywxMC44MywwLDAsMC02LjEyLTYuMzZsLS4xLDBhMjEuMzcsMjEuMzcsMCwwLDAtNi4yNC0uOTUsMTcuMjMsMTcuMjMsMCwwLDAtMTIuMDgsNC40LDIzLjMxLDIzLjMxLDAsMCwwLTcsMTIuMjZjLTEuMjEsNS41Mi0uNjIsMTEuNTMsMS43NSwxNy44N2wwLDBjLjEyLjI5LDMuMTEsNy4xNCwxMyw4LjY1YTE5LjMyLDE5LjMyLDAsMCwwLDIuODUuMjFjNC41NywwLDkuNDQtMS42LDE0LjUyLTQuNzZsLjkzLS41OC0zLjg0LTguMTZaTTY4LjEzLDMyLjg3Yy4xOC0yLjA5LDEtNi4zNiw0Ljc0LTguMzQuMTQtLjA3LDMuMS0xLjQ4LDUuMDktLjM2YTIuODUsMi44NSwwLDAsMSwxLjQ5LDEuOTUsNC4zNiw0LjM2LDAsMCwxLS4zMSwyLjczLDIsMiwwLDAsMC0uMjUuMzFDNzYuODksMzEuOTQsNzIuMTcsMzIuNzQsNjguMTMsMzIuODdaIj48L3BhdGg+PHBhdGggY2xhc3M9ImEiIGQ9Ik00Ny44MSwxMC43NGMtLjU4LS41MS0xLjg3LTEuNzYtMi44OS0yLjUzYTI2LjUxLDI2LjUxLDAsMCwwLTMuNjYtMi4zaDBjLS40Mi0uMi0uODUtLjM5LTEuMjgtLjU2YTI0LjczLDI0LjczLDAsMCwwLTUuMjYtMS40MywzNi45MSwzNi45MSwwLDAsMC01LjkzLS40NUEzNC4xNSwzNC4xNSwwLDAsMCwxNy40MSw1LjMyYTI2LDI2LDAsMCwwLTkuMTMsNS4zNywyNC45NCwyNC45NCwwLDAsMC02LjA3LDguNjVBMjksMjksMCwwLDAsMCwzMC45MywzMS41MSwzMS41MSwwLDAsMCwyLDQyLjZhMjMuMjEsMjMuMjEsMCwwLDAsNS43NSw4LjU4LDI0LjgyLDI0LjgyLDAsMCwwLDguOSw1LjI2LDM1LDM1LDAsMCwwLDExLjUyLDEuOCwzOC40NywzOC40NywwLDAsMCw3LjIyLS42NiwyOC4zLDI4LjMsMCwwLDAsNi40LTJBMjAuOTMsMjAuOTMsMCwwLDAsNDcsNTIuMzUsMTQuMzksMTQuMzksMCwwLDAsNTAuNDIsNDhWMzMuNDRoMGE1LjA4LDUuMDgsMCwwLDAtNC43LTUuMDd2MEgzMy4wOGwwLS4xMnYuMTJhNS4wOSw1LjA5LDAsMCwwLDAsMTAuMThoNS4wNXY0LjYxYTE0LjI5LDE0LjI5LDAsMCwxLTQuNDUsMi4xNCwxOC4wNywxOC4wNywwLDAsMS00LjgyLjY2LDE1LjM1LDE1LjM1LDAsMCwxLTUuNDktMSwxMy44MiwxMy44MiwwLDAsMS00LjYtMi44OCwxMy40NywxMy40NywwLDAsMS0zLjE2LTQuNjcsMTYuNDcsMTYuNDcsMCwwLDEtMS4xOC02LjQ4LDE5LDE5LDAsMCwxLDEuMDctNi43LDEzLjA5LDEzLjA5LDAsMCwxLDMtNC43OEExMi4xMywxMi4xMywwLDAsMSwyMywxNi41OGExNi43NCwxNi43NCwwLDAsMSw1Ljc0LTEsMjQsMjQsMCwwLDEsMy43Ni4zMywxMS43MiwxMS43MiwwLDAsMSwxLjI4LjI4LDEyLjExLDEyLjExLDAsMCwxLDUuNjQsMy4zMWMuNTguOCw0Ljc1LDMuODUsOC45My0uMjFBNi4wNiw2LjA2LDAsMCwwLDQ3LjgxLDEwLjc0WiI+PC9wYXRoPjwvc3ZnPg==" alt="Getin"></span>
   <span class="logo direct"><img src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODMuNTMgNTguMjQiPjxkZWZzPjwvZGVmcz48dGl0bGU+TG9nb19HZXRpbl9CbGFuY29fSGVhZGVyPC90aXRsZT48cGF0aCBjbGFzcz0iYSIgZD0iTTE3OS42NCwxOC4zNWExMi4xNywxMi4xNywwLDAsMC05LTMuNDQsMTQuMzIsMTQuMzIsMCwwLDAtMTEuMzQsNC4zNWwtLjU0LTMuNDRoLTEwbC42OSw3LjMzVjU2Ljc2SDE2MXYtMjdhNi40OSw2LjQ5LDAsMCwxLDcuNTgtNS4zNmgwYy4zMi4wNSwyLjg3LjU0LDMuMjQsNC4xOFY1Ni43NWgxLjIybDQuNTcuMDVoMy4xOGMxLjcsMCwyLDAsMi4zNi0uNDFsLjM2LS4zNlYyOC42OEMxODMuNTQsMjguMjgsMTgzLjU1LDIyLjMzLDE3OS42NCwxOC4zNVoiPjwvcGF0aD48cmVjdCBjbGFzcz0iYSIgeD0iMTI4LjI2IiB5PSIxNS44MiIgd2lkdGg9IjExLjM1IiBoZWlnaHQ9IjQwLjgzIj48L3JlY3Q+PGVsbGlwc2UgY2xhc3M9ImEiIGN4PSIxMzQuMzIiIGN5PSI2LjMiIHJ4PSI2LjQ3IiByeT0iNi4zIj48L2VsbGlwc2U+PHBhdGggY2xhc3M9ImEiIGQ9Ik0xMTguMTIsNDUuODJsLTEuMzMsMS4zMmE2LjU3LDYuNTcsMCwwLDEtNC43NCwxLjM1LDIuODksMi44OSwwLDAsMS0yLjItMS4xLDUsNSwwLDAsMS0uODYtMy42VjI1LjY5aDEwLjEzVjE1LjgySDEwOVYxLjQ4SDk3LjQyVjQ1LjgzYzAsLjUxLS4xLDUuNDUsMy4zNiw4Ljg3LDIuMTEsMi4wOCw1LDMuMTMsOC43MSwzLjEzLjQzLDAsLjg2LDAsMS4zMSwwLC4yNiwwLDYuNDEtLjM4LDEwLTIuODNsLjgyLS41NloiPjwvcGF0aD48cGF0aCBjbGFzcz0iYSIgZD0iTTg1LjU3LDQ1LjU0Yy0uMDcuMDUtNy40Myw1LjM0LTEzLjY5LDEuNDZhOS43Miw5LjcyLDAsMCwxLTMuMjUtNS43OCwzNC42MSwzNC42MSwwLDAsMCw3Ljk0LS44NGM2LjY0LTEuNTMsMTEuMTItNSwxMi45NC0xMC4xNWExMS4zMiwxMS4zMiwwLDAsMC0uNDItOC4wOWwwLS4wOGExMC44MywxMC44MywwLDAsMC02LjEyLTYuMzZsLS4xLDBhMjEuMzcsMjEuMzcsMCwwLDAtNi4yNC0uOTUsMTcuMjMsMTcuMjMsMCwwLDAtMTIuMDgsNC40LDIzLjMxLDIzLjMxLDAsMCwwLTcsMTIuMjZjLTEuMjEsNS41Mi0uNjIsMTEuNTMsMS43NSwxNy44N2wwLDBjLjEyLjI5LDMuMTEsNy4xNCwxMyw4LjY1YTE5LjMyLDE5LjMyLDAsMCwwLDIuODUuMjFjNC41NywwLDkuNDQtMS42LDE0LjUyLTQuNzZsLjkzLS41OC0zLjg0LTguMTZaTTY4LjEzLDMyLjg3Yy4xOC0yLjA5LDEtNi4zNiw0Ljc0LTguMzQuMTQtLjA3LDMuMS0xLjQ4LDUuMDktLjM2YTIuODUsMi44NSwwLDAsMSwxLjQ5LDEuOTUsNC4zNiw0LjM2LDAsMCwxLS4zMSwyLjczLDIsMiwwLDAsMC0uMjUuMzFDNzYuODksMzEuOTQsNzIuMTcsMzIuNzQsNjguMTMsMzIuODdaIj48L3BhdGg+PHBhdGggY2xhc3M9ImEiIGQ9Ik00Ny44MSwxMC43NGMtLjU4LS41MS0xLjg3LTEuNzYtMi44OS0yLjUzYTI2LjUxLDI2LjUxLDAsMCwwLTMuNjYtMi4zaDBjLS40Mi0uMi0uODUtLjM5LTEuMjgtLjU2YTI0LjczLDI0LjczLDAsMCwwLTUuMjYtMS40MywzNi45MSwzNi45MSwwLDAsMC01LjkzLS40NUEzNC4xNSwzNC4xNSwwLDAsMCwxNy40MSw1LjMyYTI2LDI2LDAsMCwwLTkuMTMsNS4zNywyNC45NCwyNC45NCwwLDAsMC02LjA3LDguNjVBMjksMjksMCwwLDAsMCwzMC45MywzMS41MSwzMS41MSwwLDAsMCwyLDQyLjZhMjMuMjEsMjMuMjEsMCwwLDAsNS43NSw4LjU4LDI0LjgyLDI0LjgyLDAsMCwwLDguOSw1LjI2LDM1LDM1LDAsMCwwLDExLjUyLDEuOCwzOC40NywzOC40NywwLDAsMCw3LjIyLS42NiwyOC4zLDI4LjMsMCwwLDAsNi40LTJBMjAuOTMsMjAuOTMsMCwwLDAsNDcsNTIuMzUsMTQuMzksMTQuMzksMCwwLDAsNTAuNDIsNDhWMzMuNDRoMGE1LjA4LDUuMDgsMCwwLDAtNC43LTUuMDd2MEgzMy4wOGwwLS4xMnYuMTJhNS4wOSw1LjA5LDAsMCwwLDAsMTAuMThoNS4wNXY0LjYxYTE0LjI5LDE0LjI5LDAsMCwxLTQuNDUsMi4xNCwxOC4wNywxOC4wNywwLDAsMS00LjgyLjY2LDE1LjM1LDE1LjM1LDAsMCwxLTUuNDktMSwxMy44MiwxMy44MiwwLDAsMS00LjYtMi44OCwxMy40NywxMy40NywwLDAsMS0zLjE2LTQuNjcsMTYuNDcsMTYuNDcsMCwwLDEtMS4xOC02LjQ4LDE5LDE5LDAsMCwxLDEuMDctNi43LDEzLjA5LDEzLjA5LDAsMCwxLDMtNC43OEExMi4xMywxMi4xMywwLDAsMSwyMywxNi41OGExNi43NCwxNi43NCwwLDAsMSw1Ljc0LTEsMjQsMjQsMCwwLDEsMy43Ni4zMywxMS43MiwxMS43MiwwLDAsMSwxLjI4LjI4LDEyLjExLDEyLjExLDAsMCwxLDUuNjQsMy4zMWMuNTguOCw0Ljc1LDMuODUsOC45My0uMjFBNi4wNiw2LjA2LDAsMCwwLDQ3LjgxLDEwLjc0WiI+PC9wYXRoPjwvc3ZnPg==" alt="Getin"></span>
   <span class="spacer"></span>
   <span class="title">Simulador de Paseantes</span>
@@ -169,29 +171,27 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   </div>
   <div class="ctl clock"><span>⏱ <span id="tiempo">00:00</span></span></div>
 </div>
+<div class="hint">🖱️ <b>Hacé click en una tienda</b> para activar / desactivar su antena. Las personas que se <b>sientan en una banca</b> cuentan como paseante de la antena activa más cercana.</div>
 
 <div id="main">
-  <!-- Panel lateral izquierdo -->
   <div class="side" id="panelIzq"></div>
-  <!-- Plaza -->
   <div id="canvasWrap"><canvas id="cv"></canvas></div>
-  <!-- Panel lateral derecho -->
   <div class="side" id="panelDer"></div>
 </div>
 
 <div id="legend">
-  <span><span class="sw" style="background:var(--tiendaBg); border:1px solid var(--borderColor)"></span>Tienda sin antena</span>
-  <span><span class="sw" style="background:var(--antenaBg)"></span>Tienda con antena GetIn</span>
+  <span><span class="sw" style="background:var(--tiendaBg); border:1px solid var(--borderColor)"></span>Tienda (apagada)</span>
+  <span><span class="sw" style="background:var(--antenaBg)"></span>Antena activa</span>
+  <span><span class="sw" style="background:#8a6f4d"></span>Banca</span>
   <span><span class="sw" id="swPersona" style="border-radius:50%"></span>Paseante</span>
   <span><span class="sw" style="background:var(--deteccion)"></span>Zona de detección</span>
 </div>
-<footer>Getin México © 2026 · Cada entrada a la zona de detección = 1 paseante (1 vez por pasada)</footer>
+<footer>Getin México © 2026 · Entrada a zona = 1 paseante (1 vez por pasada) · Sentarse en banca = 1 paseante de la antena activa más cercana</footer>
 
 <script>
 // ================= Config =================
 const CV = document.getElementById('cv'), ctx = CV.getContext('2d');
 const W = 960, H = 620;
-// Alta calidad: canvas x2 (DPR) para nitidez en cualquier zoom
 function fitCanvas(){
   const dpr = 2, el = document.getElementById('canvasWrap');
   const cssW = Math.min(el.clientWidth, 960);
@@ -200,8 +200,6 @@ function fitCanvas(){
   CV.width = W * dpr; CV.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-
-// paleta actual según tema (lee CSS variables)
 function palette(){
   const cs = getComputedStyle(document.body);
   const g = n => cs.getPropertyValue(n).trim();
@@ -224,20 +222,21 @@ const tiendas = [];
   const nombresTop = ["Aurora","Zapatería Sol","Optimax","Farmacia VIDA","Cellpoint"];
   const nombresBottom = ["Dulcería Mia","SportZone","Lumi Hogar","Café Aroma","Regalos Luna"];
   for (let i=0;i<cols;i++){
-    tiendas.push({ x: margin + i*(tw+gap), y: 28, w: tw, h: th, name: nombresTop[i], antena: i===1 || i===3 });
+    tiendas.push({ x: margin + i*(tw+gap), y: 28, w: tw, h: th, name: nombresTop[i], antena: i===1 || i===3, activada: false });
   }
   for (let i=0;i<cols;i++){
-    tiendas.push({ x: margin + i*(tw+gap), y: H-28-th, w: tw, h: th, name: nombresBottom[i], antena: i===2 });
+    tiendas.push({ x: margin + i*(tw+gap), y: H-28-th, w: tw, h: th, name: nombresBottom[i], antena: i===2, activada: false });
   }
-  tiendas.push({ x: 28, y: 200, w: 70, h: 130, name: "Moda Urban", antena: true });
-  tiendas.push({ x: W-28-70, y: 200, w: 70, h: 130, name: "Belleza Total", antena: false });
+  tiendas.push({ x: 28, y: 200, w: 70, h: 130, name: "Moda Urban", antena: true, activada: false });
+  tiendas.push({ x: W-28-70, y: 200, w: 70, h: 130, name: "Belleza Total", antena: false, activada: false });
   tiendas.forEach(t=>{
     t.frente = t.w > t.h
       ? (t.y + t.h/2 < H/2 ? 'down' : 'up')
       : (t.x + t.w/2 < W/2 ? 'right' : 'left');
   });
 })();
-const ANTENAS = tiendas.filter(t=>t.antena);
+const CON_ANTENA = tiendas.filter(t=>t.antena);
+const activas = () => tiendas.filter(t=>t.activada);
 
 function deteccionRect(t){
   const D = 34;
@@ -251,10 +250,26 @@ function deteccionRect(t){
 
 const PASILLO_TOP = 135, PASILLO_H = H - 135 - 125;
 
+// ===== Bancas =====
+const bancas = [
+  { x: 250,  y: 205 }, { x: 430,  y: 205 }, { x: 640,  y: 205 },
+  { x: 250,  y: 435 }, { x: 520,  y: 435 }, { x: 720,  y: 435 },
+  { x: 150,  y: 320 }, { x: 830,  y: 320 }
+];
+function tiendaActivaMasCercana(x, y){
+  let mejor = null, mejorD = Infinity;
+  activas().forEach(t=>{
+    const cx = t.x + t.w/2, cy = t.y + t.h/2;
+    const d = (cx-x)**2 + (cy-y)**2;
+    if (d < mejorD){ mejorD = d; mejor = t; }
+  });
+  return mejor;
+}
+
 // ================= Sim =================
 let personas = [];
 let playing = false, velocidad = 1, simTime = 0;
-let contadores = {}; ANTENAS.forEach(t=>contadores[t.name]=0);
+let contadores = {}; tiendas.forEach(t=>contadores[t.name]=0);
 
 function nuevaRuta(p){
   const ty = () => PASILLO_TOP + Math.random()*PASILLO_H;
@@ -264,20 +279,25 @@ function nuevaRuta(p){
   for (let i=0;i<n;i++){
     const tx = 100 + Math.random()*(W-240);
     const ny = ty();
-    pts.push({x:tx, y:py});  // horizontal
-    pts.push({x:tx, y:ny});  // vertical
+    pts.push({x:tx, y:py});
+    pts.push({x:tx, y:ny});
     px = tx; py = ny;
   }
-  // Tramo GARANTIZADO: entrar a la zona de detección de 1-2 tiendas con antena
-  const visitas = 1 + (Math.random() < 0.5 ? 1 : 0);
-  const elegidas = ANTENAS.slice().sort(()=>Math.random()-0.5).slice(0, visitas);
-  elegidas.forEach(t=>{
-    const z = deteccionRect(t);
-    const centro = { x: z.x + z.w/2, y: z.y + z.h/2 };
-    pts.push({x: centro.x, y: py});
-    pts.push({x: centro.x, y: centro.y});
-    px = centro.x; py = centro.y;
-  });
+  const act = activas();
+  if (act.length){
+    const visitas = 1 + (Math.random() < 0.5 ? 1 : 0);
+    act.slice().sort(()=>Math.random()-0.5).slice(0, visitas).forEach(t=>{
+      const z = deteccionRect(t);
+      const centro = { x: z.x + z.w/2, y: z.y + z.h/2 };
+      pts.push({x: centro.x, y: py});
+      pts.push({x: centro.x, y: centro.y});
+      px = centro.x; py = centro.y;
+    });
+  }
+  if (Math.random() < 0.35){
+    const b = bancas[Math.floor(Math.random()*bancas.length)];
+    pts.push({ x: b.x, y: b.y, banca: true });
+  }
   p.ruta = pts;
 }
 
@@ -288,6 +308,7 @@ function crearPersona(){
     speed: 18 + Math.random()*34,
     ruta: null,
     dentro: {},
+    reanudar: 0,
     r: 5
   };
   nuevaRuta(p);
@@ -298,7 +319,7 @@ function reset(){
   const n = parseInt(document.getElementById('numPersonas').value)||20;
   personas = Array.from({length:n}, crearPersona);
   simTime = 0;
-  ANTENAS.forEach(t=>contadores[t.name]=0);
+  tiendas.forEach(t=>contadores[t.name]=0);
   document.getElementById('tiempo').textContent = "00:00";
   armarContadores();
   draw();
@@ -311,24 +332,31 @@ const LADOS = {
 };
 function armarContadores(){
   ['panelIzq','panelDer'].forEach(id=>document.getElementById(id).innerHTML='');
-  ANTENAS.forEach(t=>{
+  CON_ANTENA.forEach(t=>{
     const kpi = document.createElement('div');
-    kpi.className = 'kpi';
-    kpi.id = 'kpi-'+t.name.replace(/\s/g,'_');
+    kpi.className = 'kpi' + (t.activada ? '' : ' off');
     kpi.innerHTML = `
       <div class="label">📡 Paseantes</div>
-      <div class="value" id="cv-${t.name.replace(/\s/g,'_')}">0</div>
-      <div class="sub">${t.name}</div>`;
+      <div class="value" id="cv-${t.name.replace(/\s/g,'_')}">${t.activada ? contadores[t.name] : '—'}</div>
+      <div class="sub">${t.name} · ${t.activada ? 'antena ACTIVA' : 'antena apagada'}</div>`;
     document.getElementById(LADOS[t.name]).appendChild(kpi);
   });
-  // totales también en los laterales (izquierda: totales generales)
   const tot = document.createElement('div');
   tot.className = 'kpi'; tot.id = 'kpi-totales';
   tot.innerHTML = `<div class="label">👥 Personas en plaza</div>
     <div class="value" id="cv-PERSONAS">${personas.length}</div>
-    <div class="sub">Total pases: <b id="cv-TOTAL">0</b></div>`;
+    <div class="sub">Total pases: <b id="cv-TOTAL">${totalPases()}</b> · antenas activas: <b id="cv-NANT">${activas().length}</b></div>`;
   document.getElementById('panelIzq').prepend(tot);
 }
+function refreshKpi(t){
+  const el = document.getElementById('cv-'+t.name.replace(/\s/g,'_'));
+  if (el) el.textContent = t.activada ? contadores[t.name] : '—';
+  const tot = document.getElementById('cv-TOTAL');
+  if (tot) tot.textContent = totalPases();
+  const nant = document.getElementById('cv-NANT');
+  if (nant) nant.textContent = activas().length;
+}
+function totalPases(){ return activas().reduce((a,t)=>a+contadores[t.name],0); }
 
 // ================= Dibujo =================
 function draw(){
@@ -339,29 +367,42 @@ function draw(){
   ctx.fillRect(100, PASILLO_TOP, W-200, PASILLO_H);
 
   tiendas.forEach(t=>{
-    const isA = t.antena;
+    if (!t.activada) return;
+    const z = deteccionRect(t);
+    ctx.fillStyle = PAL.deteccion;
+    ctx.fillRect(z.x,z.y,z.w,z.h);
+  });
+
+  tiendas.forEach(t=>{
+    const isA = t.activada;
     ctx.fillStyle = isA ? PAL.antena : PAL.tienda;
     roundRect(t.x,t.y,t.w,t.h,4); ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = isA ? 'rgba(0,0,0,.15)' : PAL.tiendaBorder;
     roundRect(t.x+.75,t.y+.75,t.w-1.5,t.h-1.5,4); ctx.stroke();
-    ctx.fillStyle = (isA ? PAL.antenaTxt : PAL.tiendaTxt); ctx.font = '600 11px Cabin, Arial'; ctx.textAlign='center';
+    ctx.fillStyle = (isA ? PAL.antenaTxt : PAL.tiendaTxt);
+    ctx.font = '600 11px Cabin, Arial'; ctx.textAlign='center';
     ctx.fillText(t.name, t.x+t.w/2, t.y+t.h/2 + (isA? -2 : 4), t.w-10);
-    if (isA){
-      ctx.font = '700 15px Roboto, Arial';
-      ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+18);
-    }
-    if (isA){
-      const z = deteccionRect(t);
-      ctx.fillStyle = PAL.deteccion;
-      ctx.fillRect(z.x,z.y,z.w,z.h);
+    if (t.antena){
+      ctx.font = (isA ? '700 15px Roboto, Arial' : '500 11px Roboto, Arial');
+      ctx.fillText(isA ? contadores[t.name] : '📡 apagada', t.x+t.w/2, t.y+t.h/2 + (isA? 18 : 20));
     }
   });
 
+  bancas.forEach(b=>{
+    ctx.fillStyle = '#8a6f4d';
+    roundRect(b.x-16, b.y-5, 32, 8, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.fillRect(b.x-16, b.y-9, 32, 3);
+    ctx.fillRect(b.x-14, b.y+3, 3, 5); ctx.fillRect(b.x+11, b.y+3, 3, 5);
+  });
+
   personas.forEach(p=>{
-    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    const sentada = simTime < p.reanudar;
+    ctx.beginPath(); ctx.arc(p.x, p.y, sentada ? 6 : p.r, 0, Math.PI*2);
     ctx.fillStyle = PAL.persona; ctx.fill();
-    ctx.strokeStyle = PAL.personaBorde; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.strokeStyle = sentada ? '#8a6f4d' : PAL.personaBorde;
+    ctx.lineWidth = sentada ? 3 : 1.5; ctx.stroke();
   });
 }
 
@@ -370,6 +411,18 @@ function roundRect(x,y,w,h,r){
   ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
 }
+
+// ================= Click: activar/desactivar antena =================
+CV.addEventListener('click', e=>{
+  const rect = CV.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * W / rect.width;
+  const y = (e.clientY - rect.top) * H / rect.height;
+  const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h && t.antena);
+  if (!t) return;
+  t.activada = !t.activada;
+  armarContadores();
+  draw();
+});
 
 // ================= Loop =================
 let lastTs = null;
@@ -383,17 +436,14 @@ function loop(ts){
   simTime += dt;
 
   personas.forEach(p=>{
+    if (simTime < p.reanudar) return;   // sentada en banca
     mover(p, dt);
-    // +1 solo en la transición fuera->dentro de la zona (una vez por pasada)
-    ANTENAS.forEach(t=>{
+    activas().forEach(t=>{
       const z = deteccionRect(t);
       const adentro = (p.x >= z.x && p.x <= z.x+z.w && p.y >= z.y && p.y <= z.y+z.h);
       if (adentro && !p.dentro[t.name]){
         contadores[t.name]++;
-        const el = document.getElementById('cv-'+t.name.replace(/\s/g,'_'));
-        if (el) el.textContent = contadores[t.name];
-        const tot = document.getElementById('cv-TOTAL');
-        if (tot) tot.textContent = totalPases();
+        refreshKpi(t);
       }
       p.dentro[t.name] = adentro;
     });
@@ -404,7 +454,7 @@ function loop(ts){
     String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
   draw();
 }
-function totalPases(){ return ANTENAS.reduce((a,t)=>a+contadores[t.name],0); }
+function totalPases(){ return activas().reduce((a,t)=>a+contadores[t.name],0); }
 
 function mover(p, dt){
   if (!p.ruta || p.ruta.length===0) nuevaRuta(p);
@@ -413,8 +463,14 @@ function mover(p, dt){
     const tgt = p.ruta[0];
     const dx = tgt.x-p.x, dy = tgt.y-p.y;
     const d = Math.hypot(dx,dy);
-    if (d<=dist){ p.x=tgt.x; p.y=tgt.y; p.ruta.shift(); dist-=d; }
-    else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
+    if (d<=dist){
+      p.x=tgt.x; p.y=tgt.y; p.ruta.shift(); dist-=d;
+      if (tgt.banca){
+        p.reanudar = simTime + 8 + Math.random()*14;
+        const t = tiendaActivaMasCercana(p.x, p.y);
+        if (t){ contadores[t.name]++; refreshKpi(t); }
+      }
+    } else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
   }
   if (p.ruta.length===0) nuevaRuta(p);
 }
