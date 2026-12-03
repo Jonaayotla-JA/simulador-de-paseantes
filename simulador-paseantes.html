@@ -353,7 +353,7 @@ let playing = false, velocidad = 10, simTime = 0;
 let contadores = {};
 let spawnQueue = [];
 let afluencia = 1800;
-const MAX_PERSONAS = 400;
+const MAX_PERSONAS = 1500;
 const estado = { llegaron:0, salieron:0, porAcceso:{} };
 
 function planPrograma(){
@@ -546,8 +546,9 @@ function loop(ts){
 
   // llegadas
   while (spawnQueue.length && spawnQueue[0] <= simTime){
+    if (personas.length >= MAX_PERSONAS) break;   // saturada: la espera queda en cola, no se pierde
     spawnQueue.shift();
-    if (personas.length < MAX_PERSONAS) personas.push(crearPersona());
+    personas.push(crearPersona());
   }
   if (spawnQueue.length === 0) planPrograma();   // nueva hora
 
