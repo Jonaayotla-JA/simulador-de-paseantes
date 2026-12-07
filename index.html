@@ -686,9 +686,9 @@ function step(p, dt){
       p.islasVisitadas[isla.tipo+isla.nombre] = true;
       p.detente = 'isla';
       p.reanudar = simTime + isla.pausa[0] + Math.random()*(isla.pausa[1]-isla.pausa[0]);
-      // pararse a un lado de la isla
+      // pararse pegado a la esquina del puesto
       const lado = (p.x < isla.x) ? -1 : 1;
-      p.x = isla.x + lado*56; p.y = isla.y + 34;
+      p.x = isla.x + lado*44; p.y = isla.y + 29;
       return;
     }
     const b = bancas.find(b => b.tienda.activada && Math.abs(b.x-p.x) < 14 && Math.abs(b.y-p.y) < 28);
