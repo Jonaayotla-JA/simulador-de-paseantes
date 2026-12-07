@@ -430,6 +430,36 @@ function planRutaLibre(p){
   p.ruta = pts;
 }
 
+// ruta con rodeos de islas desde la posición actual hacia un punto
+function pathHacia(p, to){
+  const pts = [];
+  let px = p.x, py = p.y;
+  if (!segmentoLibre(px,py,to.x,py)){
+    // horizontal bloqueada por una isla: rodear por la banda de esa isla
+    const isla = ISLAS.find(i => {
+      const r = islaRect(i);
+      return Math.min(px,to.x) <= r.x2 && Math.max(px,to.x) >= r.x1 && py >= r.y1-20 && py <= r.y2+20;
+    }) || ISLAS[0];
+    const r = islaRect(isla);
+    const yy = (py < isla.y) ? r.y1 - 18 : r.y2 + 18;
+    pts.push({x: r.x1-16, y: py}, {x: r.x1-16, y: yy}, {x: r.x2+16, y: yy}, {x: to.x, y: yy});
+    px = to.x; py = yy;
+  } else {
+    pts.push({x: to.x, y: py});
+    px = to.x;
+  }
+  if (!segmentoLibre(px,py,to.x,to.y)){
+    // vertical bloqueada: rodear por el lateral de la isla
+    const isla = ISLAS.find(i => to.x > i.x-44 && to.x < i.x+44 && Math.min(py,to.y) < i.y+28 && Math.max(py,to.y) > i.y-28) || ISLAS[0];
+    const lado = (to.x < isla.x) ? -1 : 1;
+    const sx = isla.x + lado*54;
+    pts.push({x: sx, y: py}, {x: sx, y: to.y}, {x: to.x, y: to.y});
+  } else {
+    pts.push({x: to.x, y: to.y});
+  }
+  return pts;
+}
+
 function crearPersona(){
   const tipo = rollTipo();
   const nDests = tipo.lo + Math.floor(Math.random()*(tipo.hi-tipo.lo+1));
@@ -713,6 +743,7 @@ function step(p, dt){
     for (const i of ISLAS){
       if (p.x > i.x-40 && p.x < i.x+40 && p.y > i.y-24 && p.y < i.y+24){
         p.y = (p.y < i.y) ? i.y-26 : i.y+26;
+        p.ruta = [];  // re-planificar desde el borde, así no queda trabada oscilando
       }
     }
     // vueltas por distancia recorrida (1 vuelta = perímetro histórico)
@@ -723,14 +754,21 @@ function step(p, dt){
       const z = deteccionRect(t);
       p.state = 'toStore';
       p.target = { x: z.x + z.w/2, y: z.y + z.h/2 };
+      p.ruta = pathHacia(p, p.target);
     }
   }
   else if (p.state === 'toStore'){
-    const dx = p.target.x - p.x, dy = p.target.y - p.y;
-    const d = Math.hypot(dx,dy);
-    const dist = p.speed*dt;
-    if (d <= dist){
-      p.x = p.target.x; p.y = p.target.y;
+    // avanza por la ruta con rodeos; al quedar vacía, llega directo al frente de la tienda
+    if (!p.ruta || p.ruta.length === 0) p.ruta = pathHacia(p, p.target);
+    let dist = p.speed*dt;
+    while (dist > 0 && p.ruta.length){
+      const tgt = p.ruta[0];
+      const dx = tgt.x-p.x, dy = tgt.y-p.y;
+      const d = Math.hypot(dx,dy);
+      if (d <= dist){ p.x = tgt.x; p.y = tgt.y; p.ruta.shift(); dist -= d; }
+      else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
+    }
+    if (p.ruta.length === 0 && Math.hypot(p.target.x-p.x, p.target.y-p.y) < p.r*2){
       const t = p.dests[p.destIdx];
       t.entradas++; t.dentro++;
       p.state = 'inStore';
@@ -738,14 +776,6 @@ function step(p, dt){
       p.wakeAt = simTime + (g.r[0] + Math.random()*(g.r[1]-g.r[0]))*60;
       p.destActual = t;
       refreshKpi(t);
-    } else {
-      p.x += dx/d*dist; p.y += dy/d*dist;
-      // no atravesar islas: empujar al borde más cercano
-      for (const i of ISLAS){
-        if (p.x > i.x-40 && p.x < i.x+40 && p.y > i.y-24 && p.y < i.y+24){
-          p.y = (p.y < i.y) ? i.y-26 : i.y+26;
-        }
-      }
     }
   }
   else if (p.state === 'exiting'){
