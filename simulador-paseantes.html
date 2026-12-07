@@ -415,6 +415,15 @@ function planRutaLibre(p){
       if (segmentoLibre(px,py,tx,ty)){
         pts.push({x:tx, y:ty});
         py = ty;
+      } else {
+        // tramo vertical bloqueado por una isla: rodear por el lateral de la isla
+        const isla = ISLAS.find(i => tx > i.x-44 && tx < i.x+44 && Math.min(py,ty) < i.y+28 && Math.max(py,ty) > i.y-28) || ISLAS[0];
+        const lado = (tx < isla.x) ? -1 : 1;
+        const sx = isla.x + lado*54;
+        pts.push({x: sx, y: py});
+        pts.push({x: sx, y: ty});
+        pts.push({x: tx, y: ty});
+        px = tx; py = ty;
       }
     }
   }
@@ -672,7 +681,7 @@ function step(p, dt){
 
   if (p.state === 'walking'){
     // atracción de islas + bancas al pasar cerca
-    const isla = ISLAS.find(i => Math.abs(i.x-p.x) < 45 && Math.abs(i.y-p.y) < 55 && !p.islasVisitadas[i.tipo+i.nombre]);
+    const isla = ISLAS.find(i => Math.abs(i.x-p.x) < 58 && Math.abs(i.y-p.y) < 66 && !p.islasVisitadas[i.tipo+i.nombre]);
     if (isla && Math.random() < isla.atraccion/100 * dt * 0.35){
       p.islasVisitadas[isla.tipo+isla.nombre] = true;
       p.detente = 'isla';
@@ -699,6 +708,12 @@ function step(p, dt){
       const d = Math.hypot(dx,dy);
       if (d <= dist){ p.x=tgt.x; p.y=tgt.y; p.ruta.shift(); dist-=d; }
       else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
+    }
+    // guardaría: nunca quedar parados encima de una isla
+    for (const i of ISLAS){
+      if (p.x > i.x-40 && p.x < i.x+40 && p.y > i.y-24 && p.y < i.y+24){
+        p.y = (p.y < i.y) ? i.y-26 : i.y+26;
+      }
     }
     // vueltas por distancia recorrida (1 vuelta = perímetro histórico)
     p.traveled += (p.speed*dt);
