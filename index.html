@@ -8,11 +8,8 @@
 <style>
 /* ===== Tokens GetIn ===== */
 :root, [data-theme="light"] {
-  --getinGreen: #2cae79;
-  --getinBlue: #25a3ba;
-  --grisClaro: #414447;
-  --grisOscuro: #2c2f33;
-  --aqua: #70c2b5;
+  --getinGreen: #2cae79; --getinBlue: #25a3ba;
+  --grisClaro: #414447; --grisOscuro: #2c2f33; --aqua: #70c2b5;
   --appBackground: #ffffff;
   --toolbarTop: #bbbcbd; --toolbarBottom: #f6f6f7;
   --ink: #212121; --inkMuted: #666666; --fontColor: #495057;
@@ -112,11 +109,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   .kpi { flex: 1 1 200px; }
 }
 
-/* Modal personalización */
-#modal {
-  position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100;
-  display: none; align-items: center; justify-content: center;
-}
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: none; align-items: center; justify-content: center; }
 #modal.open { display: flex; }
 #modalBox {
   background: var(--appBackground); color: var(--ink); border: 1px solid var(--borderColor);
@@ -126,10 +119,8 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
 #modalBox h3 { font-size: 18px; margin-bottom: 4px; }
 #modalBox .giroActual { color: var(--getinGreen); font-size: 13px; font-weight: 600; margin-bottom: 14px; }
 #modalBox label { display: block; font-size: 13px; color: var(--inkMuted); margin-bottom: 6px; }
-#modalBox select {
-  width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--borderColor);
-  background: var(--containerBackground); color: var(--ink); font-family: 'Cabin',sans-serif; font-size: 14px;
-}
+#modalBox select { width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--borderColor);
+  background: var(--containerBackground); color: var(--ink); font-family: 'Cabin',sans-serif; font-size: 14px; }
 #modalBox .actions { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
 </style>
 </head>
@@ -159,7 +150,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <div class="ctl clock"><span>⏱ <span id="tiempo">00:00</span></span></div>
   <div class="ctl clock"><span>👥 dentro: <b id="dentro">0</b></span></div>
 </div>
-<div class="hint">🖱️ <b>Click en una tienda</b>: activar/desactivar su antena y elegir su giro. La afluencia entra y sale por <b>2 entradas (E1/E2) + 2 escaleras (ESC1/ESC2)</b> con curva de picos; cada persona tiene su plan (destinos, vueltas, permanencia).</div>
+<div class="hint">🖱️ <b>Click en una tienda</b>: activar antena y elegir su giro. La gente <b>pasea libre</b> por la plaza siguiendo su plan (destinos · vueltas · permanencia), se detiene en <b>islas</b> (postres, cajeros) y entra/sale por <b>2 puertas (E1/E2) y 2 escaleras (ESC1/ESC2)</b>.</div>
 
 <div id="main">
   <div class="side" id="panelIzq"></div>
@@ -171,11 +162,12 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <span><span class="sw" style="background:var(--tiendaBg); border:1px solid var(--borderColor)"></span>Tienda (antena apagada)</span>
   <span><span class="sw" style="background:var(--antenaBg)"></span>Antena activa</span>
   <span><span class="sw" style="background:#8a6f4d"></span>Banca</span>
-  <span><span class="sw" style="background:#c9a227"></span>Entrada</span>
+  <span><span class="sw" style="background:#c9a227"></span>Puerta</span>
   <span><span class="sw" style="background:#7a8a99"></span>Escalera</span>
+  <span><span class="sw" style="background:#b85c8a"></span>Islas (postres/cajeros)</span>
   <span><span class="sw" id="swPersona" style="border-radius:50%"></span>Paseante</span>
 </div>
-<footer>Getin México © 2026 · Zona de detección = frente de la tienda · Personas con plan: destinos por giro, vueltas y permanencia</footer>
+<footer>Getin México © 2026 · Zona de detección = frente de la tienda · Plan por persona: destinos por giro, vueltas y permanencia</footer>
 
 <div id="modal"><div id="modalBox">
   <h3 id="mName">Tienda</h3>
@@ -183,7 +175,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <label>Giro comercial (catálogo):</label>
   <select id="mSelect"></select>
   <div class="actions">
-    <button class="btn-secondary" id="mToggleAntena">Activar antena</button>
+    <button class="btn-secondary" id="mToggleAntena">🟢 Activar antena</button>
     <button class="btn-primary" id="mClose">Cerrar</button>
   </div>
 </div></div>
@@ -213,7 +205,6 @@ function palette(){
 let PAL = palette();
 
 // ================= TABLA 1 (catálogo + participación) + TABLA 4 (permanencia) =================
-// p = participación destino (% ABSOLUTO), tp = promedio min, r = [min,max] min
 const GIROS = [
   { nombre:'Supermercados y autoservicio',    p:18, tp:35,  r:[20,60] },
   { nombre:'Tiendas departamentales',         p:16, tp:30,  r:[15,50] },
@@ -227,7 +218,7 @@ const GIROS = [
   { nombre:'Entretenimiento y recreación',    p:5,  tp:60,  r:[30,100] }
 ];
 
-// TABLA 2 + 2b: tipos de visitante (% mezcla + rango de establecimientos)
+// TABLA 2 + 2b: tipos de visitante
 const TIPOS = [
   { nombre:'rápida',     p:25, lo:1, hi:2 },
   { nombre:'habitual',   p:35, lo:2, hi:3 },
@@ -235,16 +226,24 @@ const TIPOS = [
   { nombre:'recreativa', p:15, lo:4, hi:6 }
 ];
 
-// TABLA 3: vueltas antes de entrar (distribución global)
+// TABLA 3: vueltas antes de cada destination
 const VUELTAS = [[1,40],[2,30],[3,20],[4,10]];
 
-// TABLA 5 (defaults definidos por Jarvis, todo configurable el flujo total):
-// accesos de entrada/salida y su reparto
+// ================= Islas del centro (catálogo propio, SIN antena) =================
+// atracción: prob de que una persona que pasa cerca se detenga; pausa: [min,max] s
+const ISLAS = [
+  { nombre:'🍩 Postres',    tipo:'postres',  atraccion:20, pausa:[60,180], x:420, y:270 },
+  { nombre:'🧾 Cajeros',    tipo:'cajeros',  atraccion:12, pausa:[60,120], x:545, y:270 },
+  { nombre:'🍩 Postres',    tipo:'postres',  atraccion:20, pausa:[60,180], x:420, y:370 },
+  { nombre:'🧾 Cajeros',    tipo:'cajeros',  atraccion:12, pausa:[60,120], x:545, y:370 }
+];
+
+// ================= Accesos (TABLA 5): puertas mejoradas + escaleras al centro =================
 const ACCESOS = [
-  { nombre:'Entrada 1', tipo:'entrada',  p:35, x:130, y:315, s:1903 },
-  { nombre:'Entrada 2', tipo:'entrada',  p:35, x:830, y:315, s:867  },
-  { nombre:'Escalera 1', tipo:'escalera', p:15, x:380, y:480, s:1485 },
-  { nombre:'Escalera 2', tipo:'escalera', p:15, x:700, y:480, s:1165 }
+  { nombre:'Entrada 1',  tipo:'puerta',    p:35, x:120, y:315 },
+  { nombre:'Entrada 2',  tipo:'puerta',    p:35, x:840, y:315 },
+  { nombre:'Escalera 1', tipo:'escalera',  p:15, x:340, y:315 },
+  { nombre:'Escalera 2', tipo:'escalera',  p:15, x:625, y:315 }
 ];
 
 // ================= Layout =================
@@ -266,7 +265,7 @@ const tiendas = [];
     t.frente = t.w > t.h
       ? (t.y + t.h/2 < H/2 ? 'down' : 'up')
       : (t.x + t.w/2 < W/2 ? 'right' : 'left');
-    t.giro = GIROS[Math.floor(Math.random()*GIROS.length)];  // giro inicial al azar, personalizable
+    t.giro = GIROS[Math.floor(Math.random()*GIROS.length)];
   });
 })();
 const CON_ANTENA = tiendas;
@@ -294,19 +293,20 @@ const bancas = tiendas.map((t,i)=>{
   return { x, y, tienda: t };
 });
 
-// ================= Perímetro de vueltas =================
-const LOOP = { x1:130, y1:145, x2:830, y2:480 };
-const LOOP_TOP = LOOP.x2-LOOP.x1, LOOP_R = LOOP.y2-LOOP.y1;
-const LOOP_P = 2*(LOOP_TOP + LOOP_R);
-function loopPos(s){
-  s = ((s % LOOP_P) + LOOP_P) % LOOP_P;
-  if (s < LOOP_TOP) return { x: LOOP.x1 + s, y: LOOP.y1 };
-  s -= LOOP_TOP;
-  if (s < LOOP_R) return { x: LOOP.x2, y: LOOP.y1 + s };
-  s -= LOOP_R;
-  if (s < LOOP_TOP) return { x: LOOP.x2 - s, y: LOOP.y2 };
-  s -= LOOP_TOP;
-  return { x: LOOP.x1, y: LOOP.y2 - s };
+// ================= Zona caminable + bloqueo del centro (islas) =================
+const ZONA = { x1:105, y1:140, x2:855, y2:490 };
+const BLOQUE_CENTRO = { x1:380, y1:245, x2:580, y2:395 };  // islas + escaleras al centro
+function enBloque(x, y){
+  return x >= BLOQUE_CENTRO.x1 && x <= BLOQUE_CENTRO.x2 && y >= BLOQUE_CENTRO.y1 && y <= BLOQUE_CENTRO.y2;
+}
+function caminoLiberado(x1, y1, x2, y2, x3, y3, x4, y4){
+  // segmento (x1,y1)-(x2,y2) vs rectángulo (x3,y3,x4,y4): separación simple por ejes
+  const minAx = Math.min(x1,x2), maxAx = Math.max(x1,x2);
+  const minAy = Math.min(y1,y2), maxAy = Math.max(y1,y2);
+  return !(minAx <= x4 && maxAx >= x3 && minAy <= y4 && maxAy >= y3);
+}
+function segmentoLibre(x1,y1,x2,y2){
+  return caminoLiberado(x1,y1,x2,y2, BLOQUE_CENTRO.x1, BLOQUE_CENTRO.y1, BLOQUE_CENTRO.x2, BLOQUE_CENTRO.y2);
 }
 
 // ================= TABLA 5: flujo con picos =================
@@ -314,12 +314,12 @@ function peakWeights(){
   const ws = [];
   for (let m=0;m<60;m++){
     const w = 0.55
-      + 1.05*Math.exp(-((m-30)**2)/(2*10*10))   // pico comida ~min 30
-      + 0.65*Math.exp(-((m-52)**2)/(2*7*7));    // pico tarde ~min 52
+      + 1.05*Math.exp(-((m-30)**2)/(2*10*10))
+      + 0.65*Math.exp(-((m-52)**2)/(2*7*7));
     ws.push(w);
   }
   const total = ws.reduce((a,b)=>a+b,0);
-  return ws.map(w => w*60/total);   // media = 1
+  return ws.map(w => w*60/total);
 }
 const PEAKS = peakWeights();
 function elegirAcceso(){
@@ -337,7 +337,6 @@ function rollVueltas(){
   for (const [v,p] of VUELTAS){ r -= p; if (r<=0) return v; }
   return 1;
 }
-// destino por participación ABSOLUTA: si el giro no existe en la plaza, se descarta
 function elegirDestino(excluidos){
   let r = Math.random()*100;
   let elegido = null;
@@ -347,10 +346,14 @@ function elegirDestino(excluidos){
   return posibles.length ? posibles[Math.floor(Math.random()*posibles.length)] : null;
 }
 
-// ================= Sim =================
+// ====== LAP_DIST: distancia que constituye "1 vuelta" ======
+// calibrada para paseo libre: ~2-3 min de caminata entre vueltas (a 1.2-2.5 px/s)
+const LAP_DIST = 250;
+
+// ====== Personas ======
 let personas = [];
 let playing = false, velocidad = 10, simTime = 0;
-let contadores = {};
+let contadores = {}; tiendas.forEach(t=>contadores[t.name]=0);
 let spawnQueue = [];
 let afluencia = 1800;
 const MAX_PERSONAS = 1500;
@@ -368,6 +371,42 @@ function planPrograma(){
   spawnQueue.sort((a,b)=>a-b);
 }
 
+function planRutaLibre(p){
+  // tramo libre: caminos en L recorriendo la zona caminable, sin atravesar el bloque central
+  const n = 1 + Math.floor(Math.random()*2);
+  const pts = [];
+  let px = p.x, py = p.y;
+  for (let i=0;i<n;i++){
+    const tx = ZONA.x1 + 40 + Math.random()*(ZONA.x2-ZONA.x1-80);
+    let ty = ZONA.y1 + 20 + Math.random()*(ZONA.y2-ZONA.y1-40);
+    // horizontal luego vertical, evitando el bloque central (si toca, primero vertical por el borde)
+    if (!segmentoLibre(px,py,tx,py)){
+      // horizontal bloqueada: rodear por arriba o abajo
+      const yy = (py < (BLOQUE_CENTRO.y1+BLOQUE_CENTRO.y2)/2) ? BLOQUE_CENTRO.y1-20 : BLOQUE_CENTRO.y2+20;
+      pts.push({x: tx-30, y: py});
+      pts.push({x: tx-30, y: yy});
+      pts.push({x: tx, y: yy});
+      px = tx; py = yy;
+      if (!segmentoLibre(px,py,px,ty)){
+        ty = yy; // queda en la banda de rodeo
+      }
+      pts.push({x: px, y: ty});
+      py = ty;
+    } else {
+      pts.push({x:tx, y:py});
+      px = tx;
+      if (segmentoLibre(px,py,tx,ty)){
+        pts.push({x:tx, y:ty});
+        py = ty;
+      } else {
+        py = py; // se queda a media distancia; el próximo tramo la acerca
+        pts.pop(); pts.pop(); // cancela el tramo vertical bloqueado
+      }
+    }
+  }
+  p.ruta = pts;
+}
+
 function crearPersona(){
   const tipo = rollTipo();
   const nDests = tipo.lo + Math.floor(Math.random()*(tipo.hi-tipo.lo+1));
@@ -381,16 +420,17 @@ function crearPersona(){
     tipo: tipo.nombre,
     dests, destIdx: 0,
     vueltasRest: rollVueltas(),
-    lapsDone: 0, lastS: null,
-    s: acceso.s,
-    dir: Math.random() < 0.5 ? 1 : -1,
-    speed: 1.2 + Math.random()*1.3,   // px/s de simulación — a x1 se ve paso human~ (≈7-15 px/s reales)
+    traveled: 0,
     x: acceso.x, y: acceso.y,
+    speed: 1.2 + Math.random()*1.3,
+    ruta: null,
     state: 'walking',
     wakeAt: 0, destActual: null,
     reanudar: 0, r: 4.5,
-    dentro: {}
+    dentro: {},
+    islasVisitadas: {}
   };
+  planRutaLibre(p);
   estado.llegaron++;
   estado.porAcceso[acceso.nombre] = (estado.porAcceso[acceso.nombre]||0)+1;
   return p;
@@ -459,11 +499,54 @@ function draw(){
   ctx.fillStyle = PAL.pasillo;
   ctx.fillRect(100, PASILLO_TOP, W-240, PASILLO_H);
 
+  // bloque central (plaza interior con islas)
+  ctx.fillStyle = 'rgba(0,0,0,.10)';
+  ctx.fillRect(BLOQUE_CENTRO.x1, BLOQUE_CENTRO.y1, BLOQUE_CENTRO.x2-BLOQUE_CENTRO.x1, BLOQUE_CENTRO.y2-BLOQUE_CENTRO.y1);
+
+  // zonas de detección
   tiendas.forEach(t=>{
     if (!t.activada) return;
     const z = deteccionRect(t);
     ctx.fillStyle = PAL.deteccion;
     ctx.fillRect(z.x,z.y,z.w,z.h);
+  });
+
+  // islas
+  ISLAS.forEach(i=>{
+    ctx.fillStyle = '#f5efe6';
+    roundRect(i.x-38, i.y-24, 76, 48, 6); ctx.fill();
+    ctx.strokeStyle = '#b85c8a'; ctx.lineWidth = 2;
+    roundRect(i.x-38, i.y-24, 76, 48, 6); ctx.stroke();
+    ctx.fillStyle = '#7d3256'; ctx.font = '600 10px Cabin, Arial'; ctx.textAlign='center';
+    ctx.fillText(i.nombre, i.x, i.y-2);
+    ctx.font = '400 8px Cabin, Arial';
+    ctx.fillText(`${i.atraccion}% atracción`, i.x, i.y+10);
+  });
+
+  // puertas: marco con doble hoja y flechas
+  ACCESOS.forEach(a=>{
+    if (a.tipo==='puerta'){
+      ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 3;
+      ctx.strokeRect(a.x-16, a.y-14, 32, 28);
+      ctx.fillStyle = '#c9a227';
+      ctx.fillRect(a.x-16, a.y-14, 4, 28); ctx.fillRect(a.x+12, a.y-14, 4, 28);
+      ctx.font = '700 9px Arial'; ctx.textAlign='center';
+      ctx.fillText(a.nombre==='Entrada 1'?'E1':'E2', a.x, a.y+2);
+      ctx.font='700 8px Arial'; ctx.fillStyle='#c9a227';
+      ctx.fillText('⇄', a.x-24, a.y-16);
+    } else {
+      ctx.fillStyle = '#7a8a99';
+      // escalera mecánica: plano inclinado con barrotes
+      ctx.beginPath();
+      ctx.moveTo(a.x-20, a.y+10); ctx.lineTo(a.x-6, a.y-10); ctx.lineTo(a.x+6, a.y-10); ctx.lineTo(a.x+20, a.y+10);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#5c6b78';
+      for (let i=0;i<5;i++){
+        ctx.fillRect(a.x-16+i*7, a.y+7-i*3.6, 5, 3);
+      }
+      ctx.fillStyle = '#fff'; ctx.font = '700 8px Arial'; ctx.textAlign='center';
+      ctx.fillText(a.nombre==='Escalera 1'?'ESC1':'ESC2', a.x, a.y+20);
+    }
   });
 
   tiendas.forEach(t=>{
@@ -492,22 +575,6 @@ function draw(){
     }
   });
 
-  ACCESOS.forEach(a=>{
-    if (a.tipo==='entrada'){
-      ctx.fillStyle = '#c9a227';
-      ctx.fillRect(a.x-14, a.y-7, 28, 14);
-      ctx.fillStyle='#fff'; ctx.font='700 7px Arial'; ctx.textAlign='center';
-      ctx.fillText(a.nombre==='Entrada 1'?'E1':'E2', a.x, a.y+2);
-    } else {
-      ctx.fillStyle = '#7a8a99';
-      ctx.fillRect(a.x-16, a.y-9, 32, 18);
-      ctx.strokeStyle='#fff'; ctx.lineWidth=1;
-      for (let i=-12;i<=12;i+=6){ ctx.beginPath(); ctx.moveTo(a.x+i,a.y-9); ctx.lineTo(a.x-i*0.5,a.y+9); ctx.stroke(); }
-      ctx.fillStyle='#fff'; ctx.font='700 7px Arial'; ctx.textAlign='center';
-      ctx.fillText(a.nombre==='Escalera 1'?'ESC1':'ESC2', a.x, a.y+18);
-    }
-  });
-
   bancas.forEach(b=>{
     ctx.fillStyle = '#8a6f4d';
     roundRect(b.x-16, b.y-5, 32, 8, 3); ctx.fill();
@@ -517,11 +584,12 @@ function draw(){
 
   personas.forEach(p=>{
     if (p.state === 'inStore') return;
-    const sentada = simTime < p.reanudar;
-    ctx.beginPath(); ctx.arc(p.x, p.y, sentada ? 6 : p.r, 0, Math.PI*2);
+    const sentada = p.detente === 'banca';
+    const parada = p.detente === 'isla';
+    ctx.beginPath(); ctx.arc(p.x, p.y, (sentada||parada) ? 6 : p.r, 0, Math.PI*2);
     ctx.fillStyle = PAL.persona; ctx.fill();
-    ctx.strokeStyle = sentada ? '#8a6f4d' : PAL.personaBorde;
-    ctx.lineWidth = sentada ? 3 : 1.5; ctx.stroke();
+    ctx.strokeStyle = sentada ? '#8a6f4d' : (parada ? '#b85c8a' : PAL.personaBorde);
+    ctx.lineWidth = (sentada||parada) ? 3 : 1.5; ctx.stroke();
   });
 }
 
@@ -532,8 +600,7 @@ function roundRect(x,y,w,h,r){
 }
 
 // ================= Loop =================
-// escala de tiempo: x1 => 1 hora de simulación corre en 10 minutos reales
-const ESCALA_X1 = 6;   // a x1: 1 seg real = 6 seg de simulación
+const ESCALA_X1 = 6;   // x1: 1 hora sim = 10 min reales
 let lastTs = null;
 function loop(ts){
   requestAnimationFrame(loop);
@@ -544,13 +611,12 @@ function loop(ts){
   lastTs = ts;
   simTime += dt;
 
-  // llegadas
   while (spawnQueue.length && spawnQueue[0] <= simTime){
-    if (personas.length >= MAX_PERSONAS) break;   // saturada: la espera queda en cola, no se pierde
+    if (personas.length >= MAX_PERSONAS) break;
     spawnQueue.shift();
     personas.push(crearPersona());
   }
-  if (spawnQueue.length === 0) planPrograma();   // nueva hora
+  if (spawnQueue.length === 0) planPrograma();
 
   personas.forEach(p => step(p, dt));
   for (let i=personas.length-1;i>=0;i--){
@@ -572,44 +638,60 @@ function step(p, dt){
       refreshKpi(t);
       p.destIdx++;
       p.state = 'walking';
-      p.lastS = null;
+      planRutaLibre(p);
       if (p.destIdx >= p.dests.length){
         p.state = 'exiting';
         p.exitAcceso = elegirAcceso();
-        p.exitS = p.exitAcceso.s;
-        p.dir = (p.s <= p.exitS) ? 1 : -1;
+        // ruta hacia la puerta de salida
+        p.ruta = [{x: p.exitAcceso.x, y: p.exitAcceso.y}];
       } else {
         p.vueltasRest = rollVueltas();
-        p.lapsDone = 0;
+        p.traveled = 0;
       }
     }
     return;
   }
   if (simTime < p.reanudar) return;
+  p.detente = null;
 
   if (p.state === 'walking'){
-    p.s += p.dir * p.speed * dt;
-    p.s = ((p.s % LOOP_P) + LOOP_P) % LOOP_P;
-    // vueltas completas PERSONALES: por distancia recorrida (1 vuelta = perímetro completo)
-    p.traveled = (p.traveled || 0) + p.speed * dt;
-    p.lapsDone = Math.floor(p.traveled / LOOP_P);
-    const pos = loopPos(p.s);
-    p.x = pos.x; p.y = pos.y;
-    p.lastS = p.s;
-    // sentarse en banca de tienda activa al pasar cerca
-    if (Math.random() < 0.15*dt*velocidad/velocidad){
-      const b = bancas.find(b => b.tienda.activada && Math.abs(b.x-pos.x) < 8 && Math.abs(b.y-pos.y) < 24);
-      if (b){
-        p.reanudar = simTime + 10 + Math.random()*30;
-        p.x = b.x; p.y = b.y;
-      }
+    // atracción de islas + bancas al pasar cerca
+    const isla = ISLAS.find(i => Math.abs(i.x-p.x) < 45 && Math.abs(i.y-p.y) < 55 && !p.islasVisitadas[i.tipo+i.nombre]);
+    if (isla && Math.random() < isla.atraccion/100 * dt * 0.35){
+      p.islasVisitadas[isla.tipo+isla.nombre] = true;
+      p.detente = 'isla';
+      p.reanudar = simTime + isla.pausa[0] + Math.random()*(isla.pausa[1]-isla.pausa[0]);
+      // pararse a un lado de la isla
+      const lado = (p.x < isla.x) ? -1 : 1;
+      p.x = isla.x + lado*34; p.y = isla.y;
+      return;
     }
+    const b = bancas.find(b => b.tienda.activada && Math.abs(b.x-p.x) < 8 && Math.abs(b.y-p.y) < 24);
+    if (b && Math.random() < 0.10){
+      p.detente = 'banca';
+      p.reanudar = simTime + 10 + Math.random()*30;
+      p.x = b.x; p.y = b.y;
+      return;
+    }
+
+    // avance por ruta libre
+    if (!p.ruta || p.ruta.length === 0) planRutaLibre(p);
+    let dist = p.speed*dt;
+    while (dist>0 && p.ruta.length){
+      const tgt = p.ruta[0];
+      const dx = tgt.x-p.x, dy = tgt.y-p.y;
+      const d = Math.hypot(dx,dy);
+      if (d <= dist){ p.x=tgt.x; p.y=tgt.y; p.ruta.shift(); dist-=d; }
+      else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
+    }
+    // vueltas por distancia recorrida (1 vuelta = perímetro histórico)
+    p.traveled += (p.speed*dt);
+    p.lapsDone = Math.floor(p.traveled / LAP_DIST);
     if (p.destIdx < p.dests.length && p.lapsDone >= p.vueltasRest){
       const t = p.dests[p.destIdx];
       const z = deteccionRect(t);
       p.state = 'toStore';
       p.target = { x: z.x + z.w/2, y: z.y + z.h/2 };
-      p.lastS = null;
     }
   }
   else if (p.state === 'toStore'){
@@ -628,23 +710,16 @@ function step(p, dt){
     } else { p.x += dx/d*dist; p.y += dy/d*dist; }
   }
   else if (p.state === 'exiting'){
-    const prevS = p.s;
-    const a = p.exitAcceso;
-    // caminar hasta el s del acceso
+    if (!p.ruta || p.ruta.length === 0){ p.salio = true; estado.salieron++; return; }
+    const tgt = p.ruta[0];
+    const dx = tgt.x-p.x, dy = tgt.y-p.y;
+    const d = Math.hypot(dx,dy);
     const dist = p.speed*dt;
-    const delta = ((a.s - p.s)*p.dir + LOOP_P) % LOOP_P;   // distancia hacia el acceso
-    if (delta <= dist){
-      p.s = a.s;
-      const pos = loopPos(p.s); p.x = pos.x; p.y = pos.y;
-      p.salio = true;
-      estado.salieron++;
-    } else {
-      p.s += p.dir * dist;
-      const pos = loopPos(p.s); p.x = pos.x; p.y = pos.y;
-    }
+    if (d <= dist){ p.salio = true; estado.salieron++; }
+    else { p.x += dx/d*dist; p.y += dy/d*dist; }
   }
 
-  // conteo por zona de detección (frente de tienda): solo si no está en tienda
+  // conteo por zona de detección
   if (p.state !== 'inStore'){
     activas().forEach(t=>{
       const z = deteccionRect(t);
@@ -658,7 +733,7 @@ function step(p, dt){
   }
 }
 
-// ================= Modal personnalisation =================
+// ================= Modal =================
 const modal = document.getElementById('modal');
 let tiendaModal = null;
 CV.addEventListener('click', e=>{
