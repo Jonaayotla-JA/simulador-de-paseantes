@@ -240,8 +240,8 @@ const ISLAS = [
 
 // ================= Accesos (TABLA 5): puertas mejoradas + escaleras al centro =================
 const ACCESOS = [
-  { nombre:'Entrada 1',  tipo:'puerta',    p:35, x:120, y:315 },
-  { nombre:'Entrada 2',  tipo:'puerta',    p:35, x:840, y:315 },
+  { nombre:'Entrada 1',  tipo:'puerta',    p:35, x:120, y:180 },
+  { nombre:'Entrada 2',  tipo:'puerta',    p:35, x:840, y:450 },
   { nombre:'Escalera 1', tipo:'escalera',  p:15, x:340, y:315 },
   { nombre:'Escalera 2', tipo:'escalera',  p:15, x:625, y:315 }
 ];
@@ -642,8 +642,10 @@ function step(p, dt){
       if (p.destIdx >= p.dests.length){
         p.state = 'exiting';
         p.exitAcceso = elegirAcceso();
-        // ruta hacia la puerta de salida
-        p.ruta = [{x: p.exitAcceso.x, y: p.exitAcceso.y}];
+        // ruta en L: primero por el borde (arriba/abajo) y luego a la puerta
+        const borde = (p.y < 315) ? 1 : -1;
+        const yBorde = 315 + borde*115;   // banda segura fuera del bloque central
+        p.ruta = [{x: p.x + 20, y: yBorde}, {x: p.exitAcceso.x > 480 ? 870 : 90, y: yBorde}, {x: p.exitAcceso.x, y: p.exitAcceso.y + 30}, {x: p.exitAcceso.x, y: p.exitAcceso.y}];
       } else {
         p.vueltasRest = rollVueltas();
         p.traveled = 0;
@@ -666,8 +668,8 @@ function step(p, dt){
       p.x = isla.x + lado*34; p.y = isla.y;
       return;
     }
-    const b = bancas.find(b => b.tienda.activada && Math.abs(b.x-p.x) < 8 && Math.abs(b.y-p.y) < 24);
-    if (b && Math.random() < 0.10){
+    const b = bancas.find(b => b.tienda.activada && Math.abs(b.x-p.x) < 14 && Math.abs(b.y-p.y) < 28);
+    if (b && Math.random() < 0.30){
       p.detente = 'banca';
       p.reanudar = simTime + 10 + Math.random()*30;
       p.x = b.x; p.y = b.y;
@@ -710,11 +712,11 @@ function step(p, dt){
     } else { p.x += dx/d*dist; p.y += dy/d*dist; }
   }
   else if (p.state === 'exiting'){
-    if (!p.ruta || p.ruta.length === 0){ p.salio = true; estado.salieron++; return; }
+    // salida más apurada (×2.5) y ruta en L hasta la puerta, sin atravesar el centro
     const tgt = p.ruta[0];
     const dx = tgt.x-p.x, dy = tgt.y-p.y;
     const d = Math.hypot(dx,dy);
-    const dist = p.speed*dt;
+    const dist = p.speed*2.5*dt;
     if (d <= dist){ p.salio = true; estado.salieron++; }
     else { p.x += dx/d*dist; p.y += dy/d*dist; }
   }
