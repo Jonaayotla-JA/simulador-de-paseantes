@@ -272,7 +272,7 @@ const CON_ANTENA = tiendas;
 const activas = () => tiendas.filter(t=>t.activada);
 
 function deteccionRect(t){
-  const D = 34;
+  const D = 50;
   switch(t.frente){
     case 'down': return { x:t.x, y:t.y+t.h, w:t.w, h:D };
     case 'up':   return { x:t.x, y:t.y-D, w:t.w, h:D };
@@ -293,20 +293,23 @@ const bancas = tiendas.map((t,i)=>{
   return { x, y, tienda: t };
 });
 
-// ================= Zona caminable + bloqueo del centro (islas) =================
+// ================= Zona caminable + obstáculos (islas) =================
 const ZONA = { x1:105, y1:140, x2:855, y2:490 };
-const BLOQUE_CENTRO = { x1:380, y1:245, x2:580, y2:395 };  // islas + escaleras al centro
-function enBloque(x, y){
-  return x >= BLOQUE_CENTRO.x1 && x <= BLOQUE_CENTRO.x2 && y >= BLOQUE_CENTRO.y1 && y <= BLOQUE_CENTRO.y2;
-}
-function caminoLiberado(x1, y1, x2, y2, x3, y3, x4, y4){
-  // segmento (x1,y1)-(x2,y2) vs rectángulo (x3,y3,x4,y4): separación simple por ejes
+function islaRect(i){ return { x1:i.x-42, y1:i.y-26, x2:i.x+42, y2:i.y+26 }; }
+function segmentoLibre(x1,y1,x2,y2){
+  // el segmento no debe atravesar ninguna isla
   const minAx = Math.min(x1,x2), maxAx = Math.max(x1,x2);
   const minAy = Math.min(y1,y2), maxAy = Math.max(y1,y2);
-  return !(minAx <= x4 && maxAx >= x3 && minAy <= y4 && maxAy >= y3);
-}
-function segmentoLibre(x1,y1,x2,y2){
-  return caminoLiberado(x1,y1,x2,y2, BLOQUE_CENTRO.x1, BLOQUE_CENTRO.y1, BLOQUE_CENTRO.x2, BLOQUE_CENTRO.y2);
+  for (const i of ISLAS){
+    const r = islaRect(i);
+    if (minAx <= r.x2 && maxAx >= r.x1 && minAy <= r.y2 && maxAy >= r.y1){
+      // chequeo fino del cruce del rectángulo
+      if (x1>=r.x1&&x1<=r.x2&&y1>=r.y1&&y1<=r.y2) return false;
+      if (x2>=r.x1&&x2<=r.x2&&y2>=r.y1&&y2<=r.y2) return false;
+      if (r.x1>=minAx&&r.x1<=maxAx&&r.y1>=minAy&&r.y1<=maxAy) return false;
+    }
+  }
+  return true;
 }
 
 // ================= TABLA 5: flujo con picos =================
@@ -372,35 +375,46 @@ function planPrograma(){
 }
 
 function planRutaLibre(p){
-  // tramo libre: caminos en L recorriendo la zona caminable, sin atravesar el bloque central
-  const n = 1 + Math.floor(Math.random()*2);
+  // tramo libre: caminos en L recorriendo la zona caminable rodeando las islas
+  const n = 2 + Math.floor(Math.random()*2);
   const pts = [];
   let px = p.x, py = p.y;
+  // bandas frente a tiendas (donde los paseantes cruzan las zonas de detección)
+  const bandaTop = [ZONA.y1, PASILLO_TOP+22], bandaBottom = [H-PASILLO_TOP-22, ZONA.y2];
   for (let i=0;i<n;i++){
     const tx = ZONA.x1 + 40 + Math.random()*(ZONA.x2-ZONA.x1-80);
-    let ty = ZONA.y1 + 20 + Math.random()*(ZONA.y2-ZONA.y1-40);
-    // horizontal luego vertical, evitando el bloque central (si toca, primero vertical por el borde)
+    // 95%: caminar pegado a un frente de tienda (banda superior o inferior)
+    if (Math.random() < 0.95){
+      const b = Math.random() < 0.5 ? bandaTop : bandaBottom;
+      var ty = b[0] + Math.random()*(b[1]-b[0]);
+    } else {
+      var ty = ZONA.y1 + 20 + Math.random()*(ZONA.y2-ZONA.y1-40);
+    }
+    // horizontal luego vertical; si un tramo pasa por una isla, se rodea por el borde de la isla
     if (!segmentoLibre(px,py,tx,py)){
-      // horizontal bloqueada: rodear por arriba o abajo
-      const yy = (py < (BLOQUE_CENTRO.y1+BLOQUE_CENTRO.y2)/2) ? BLOQUE_CENTRO.y1-20 : BLOQUE_CENTRO.y2+20;
-      pts.push({x: tx-30, y: py});
-      pts.push({x: tx-30, y: yy});
-      pts.push({x: tx, y: yy});
-      px = tx; py = yy;
-      if (!segmentoLibre(px,py,px,ty)){
-        ty = yy; // queda en la banda de rodeo
+      // ¿qué isla estorba? rodear por arriba o abajo de ESA isla
+      const isla = ISLAS.find(i => {
+        const r = islaRect(i);
+        return Math.min(px,tx) <= r.x2 && Math.max(px,tx) >= r.x1 && py >= r.y1-30 && py <= r.y2+30;
+      }) || ISLAS[0];
+      const r = islaRect(isla);
+      const yy = (py < isla.y) ? r.y1 - 18 : r.y2 + 18;
+      pts.push({x: r.x1 - 16, y: py});
+      pts.push({x: r.x1 - 16, y: yy});
+      pts.push({x: r.x2 + 16, y: yy});
+      if (yy === ty || segmentoLibre(r.x2+16, yy, tx, ty)){
+        pts.push({x: tx, y: ty});
+        py = ty; px = tx;
+      } else {
+        pts.push({x: r.x2 + 16, y: py});
+        px = r.x2 + 16; py = py;
       }
-      pts.push({x: px, y: ty});
-      py = ty;
     } else {
       pts.push({x:tx, y:py});
       px = tx;
       if (segmentoLibre(px,py,tx,ty)){
         pts.push({x:tx, y:ty});
         py = ty;
-      } else {
-        py = py; // se queda a media distancia; el próximo tramo la acerca
-        pts.pop(); pts.pop(); // cancela el tramo vertical bloqueado
       }
     }
   }
@@ -499,9 +513,9 @@ function draw(){
   ctx.fillStyle = PAL.pasillo;
   ctx.fillRect(100, PASILLO_TOP, W-240, PASILLO_H);
 
-  // bloque central (plaza interior con islas)
+  // plaza central (solo pintado: la zona es caminable salvo las islas)
   ctx.fillStyle = 'rgba(0,0,0,.10)';
-  ctx.fillRect(BLOQUE_CENTRO.x1, BLOQUE_CENTRO.y1, BLOQUE_CENTRO.x2-BLOQUE_CENTRO.x1, BLOQUE_CENTRO.y2-BLOQUE_CENTRO.y1);
+  ctx.fillRect(360, 235, 245, 170);
 
   // zonas de detección
   tiendas.forEach(t=>{
@@ -665,7 +679,7 @@ function step(p, dt){
       p.reanudar = simTime + isla.pausa[0] + Math.random()*(isla.pausa[1]-isla.pausa[0]);
       // pararse a un lado de la isla
       const lado = (p.x < isla.x) ? -1 : 1;
-      p.x = isla.x + lado*34; p.y = isla.y;
+      p.x = isla.x + lado*56; p.y = isla.y + 34;
       return;
     }
     const b = bancas.find(b => b.tienda.activada && Math.abs(b.x-p.x) < 14 && Math.abs(b.y-p.y) < 28);
@@ -709,7 +723,15 @@ function step(p, dt){
       p.wakeAt = simTime + (g.r[0] + Math.random()*(g.r[1]-g.r[0]))*60;
       p.destActual = t;
       refreshKpi(t);
-    } else { p.x += dx/d*dist; p.y += dy/d*dist; }
+    } else {
+      p.x += dx/d*dist; p.y += dy/d*dist;
+      // no atravesar islas: empujar al borde más cercano
+      for (const i of ISLAS){
+        if (p.x > i.x-40 && p.x < i.x+40 && p.y > i.y-24 && p.y < i.y+24){
+          p.y = (p.y < i.y) ? i.y-26 : i.y+26;
+        }
+      }
+    }
   }
   else if (p.state === 'exiting'){
     // salida más apurada (×2.5) y ruta en L hasta la puerta, sin atravesar el centro
