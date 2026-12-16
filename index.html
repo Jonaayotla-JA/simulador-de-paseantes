@@ -614,6 +614,8 @@ function refreshTotales(){
   const enPlaza = personas.filter(p=>p.state!=='inStore').length;
   const enTiendas = personas.length - enPlaza;
   document.getElementById('dentro').textContent = enPlaza + (enTiendas? ` (+${enTiendas} 🏬)` : '');
+    const btnA = document.getElementById('btnAudit');
+  if (btnA) btnA.textContent = `🔍 Auditar visita ( ${auditas.length}/3 )`;
   const acc = document.getElementById('cv-ACCES');
   if (acc) acc.innerHTML = ACCESOS.map(a=>`${a.nombre==='Entrada 1'?'E1':a.nombre==='Entrada 2'?'E2':a.nombre==='Escalera 1'?'ESC1':'ESC2'}: ${estado.porAcceso[a.nombre]||0}`).join(' · ');
 }
@@ -796,9 +798,9 @@ function loop(ts){
     }
   }
 
-  const mm = Math.floor((simTime%3600)/60), ss = Math.floor(simTime%60);
+  const hh = Math.floor(simTime/3600), mm = Math.floor((simTime%3600)/60), ss = Math.floor(simTime%60);
   document.getElementById('tiempo').textContent =
-    String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+    String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
   refreshTotales();
   draw();
 }
