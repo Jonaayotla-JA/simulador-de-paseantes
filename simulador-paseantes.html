@@ -109,8 +109,8 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   .kpi { flex: 1 1 200px; }
 }
 
-#modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: none; align-items: center; justify-content: center; }
-#modal.open { display: flex; }
+#modal, #modalAudit { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: none; align-items: center; justify-content: center; }
+#modal.open, #modalAudit.open { display: flex; }
 #modalBox {
   background: var(--appBackground); color: var(--ink); border: 1px solid var(--borderColor);
   border-radius: 18px; padding: 24px; min-width: 300px; max-width: 380px;
@@ -143,6 +143,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <button id="btnPlay" class="btn-primary">▶ Play</button>
   <button id="btnReiniciar" class="btn-secondary">↺ Reiniciar</button>
   <button id="btnBanca" class="btn-secondary">🪑➕ Bancas</button>
+  <button id="btnAudit" class="btn-secondary">🔍 Auditar visita</button>
   <div class="ctl">
     <label>Velocidad:</label>
     <input type="range" id="velSlider" min="1" max="20" value="10">
@@ -169,6 +170,21 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <span><span class="sw" id="swPersona" style="border-radius:50%"></span>Paseante</span>
 </div>
 <footer>Getin México © 2026 · Zona de detección = frente de la tienda · Plan por persona: destinos por giro, vueltas y permanencia</footer>
+
+<div id="modalAudit"><div id="modalBox">
+  <h3>🔍 Auditar visita</h3>
+  <div style="font-size:13px; color:var(--inkMuted); margin-bottom:12px;">Crea una persona con el perfil que elijas (las demás probabilidades se tiran igual). Máximo 3 auditadas a la vez.</div>
+  <label>Perfil de visita:</label>
+  <select id="aPerfil" style="width:100%; padding:8px; border-radius:4px; border:1px solid var(--borderColor); background:var(--containerBackground); color:var(--ink); font-family:'Cabin',sans-serif; font-size:14px;">
+    <option value="compra rápida">Compra rápida (30%)</option>
+    <option value="convencional" selected>Convencional (50%)</option>
+    <option value="estadía prolongada">Estadía prolongada (20%)</option>
+  </select>
+  <div class="actions">
+    <button class="btn-secondary" id="aClose">Cerrar</button>
+    <button class="btn-primary" id="aAdd">➕ Agregar</button>
+  </div>
+</div></div>
 
 <div id="modal"><div id="modalBox">
   <h3 id="mName">Tienda</h3>
@@ -361,6 +377,9 @@ function elegirAcceso(){
   for (const a of ACCESOS){ r -= a.p; if (r<=0) return a; }
   return ACCESOS[0];
 }
+// durante la simulación solo se permite tocar antenas
+function editarBloqueado(){ return playing && true; }
+
 function rollPerfil(){
   let r = Math.random()*100;
   for (const t of PERFILES){ r -= t.p; if (r<=0) return t; }
@@ -408,6 +427,7 @@ let spawnQueue = [];
 let afluencia = 1800;
 const MAX_PERSONAS = 4000;
 const estado = { llegaron:0, salieron:0, porAcceso:{} };
+let auditas = [];   // hasta 3 personas auditadas a la vez
 
 function planPrograma(){
   spawnQueue = [];
@@ -507,8 +527,8 @@ function pathHacia(p, to){
   return pts;
 }
 
-function crearPersona(){
-  const perfil = rollPerfil();
+function crearPersona(perfilForzado){
+  const perfil = perfilForzado ? { nombre: perfilForzado } : rollPerfil();
   const vueltasTot = rollTabla(VUELTAS_PERFIL[perfil.nombre]);
   const nEst = rollTabla(NEST_PERFIL[perfil.nombre]);
   const dests = elegirDestinos(perfil, nEst);
@@ -529,8 +549,13 @@ function crearPersona(){
     wakeAt: 0, destActual: null,
     reanudar: 0, r: 4.5,
     dentro: {},
-    islasVisitadas: {}
+    islasVisitadas: {},
+    audita: auditas.includes(null) ? null : null
   };
+  if (perfilForzado && auditas.length < 3){
+    p.audita = { n: auditas.length + 1 };
+    auditas.push(p);
+  }
   planRutaLibre(p);
   estado.llegaron++;
   estado.porAcceso[acceso.nombre] = (estado.porAcceso[acceso.nombre]||0)+1;
@@ -543,6 +568,7 @@ function reset(){
   tiendas.forEach(t=>{ contadores[t.name]=0; t.dentro=0; t.entradas=0; });
   bancas.forEach(b=>b.ocupantes=0);
   estado.llegaron = 0; estado.salieron = 0; estado.porAcceso = {};
+  auditas = [];
   afluencia = parseInt(document.getElementById('afluencia').value) || 1800;
   planPrograma();
   armarContadores();
@@ -698,7 +724,10 @@ function draw(){
       ctx.fillText('👥 '+t.dentro, t.x+t.w/2, t.y+t.h-6);
     }
   });
-  // dinámico 2: banca con ocupación
+  // dinámico 2: banca con ocupación (recalculada por fuente-verdad: no se queda pegada)
+  bancas.forEach(b => {
+    b.ocupantes = personas.reduce((n,p) => n + (p.detenteBanca === b ? 1 : 0), 0);
+  });
   bancas.forEach(b=>{
     ctx.fillStyle = '#8a6f4d';
     roundRect(b.x-16, b.y-5, 32, 8, 3); ctx.fill();
@@ -711,6 +740,17 @@ function draw(){
   // dinámico 3: personas
   personas.forEach(p=>{
     if (p.state === 'inStore') return;
+    if (p.audita){
+      // persona auditada: color llamativo + etiqueta
+      ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI*2);
+      ctx.fillStyle = '#7c1fa2'; ctx.fill();
+      ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#7c1fa2';
+      ctx.beginPath(); ctx.arc(p.x, p.y-14, 9, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#ffd400'; ctx.font = '700 10px Roboto, Arial'; ctx.textAlign = 'center';
+      ctx.fillText('A'+p.audita.n, p.x, p.y-10);
+      return;
+    }
     const sentada = p.detente === 'banca';
     const parada = p.detente === 'isla';
     ctx.beginPath(); ctx.arc(p.x, p.y, (sentada||parada) ? 6 : p.r, 0, Math.PI*2);
@@ -747,7 +787,12 @@ function loop(ts){
     if (spawnQueue.length === 0) planPrograma();
     personas.forEach(p => step(p, sub));
     for (let i=personas.length-1;i>=0;i--){
-      if (personas[i].salio){ estado.salieron++; personas.splice(i,1); }
+      if (personas[i].salio){
+        estado.salieron++;
+        const ai = auditas.indexOf(personas[i]);
+        if (ai >= 0) auditas.splice(ai, 1);
+        personas.splice(i,1);
+      }
     }
   }
 
@@ -888,6 +933,7 @@ function ptCanvas(e){
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
 CV.addEventListener('mousedown', e=>{
   const {x, y} = ptCanvas(e);
+  if (editarBloqueado()) return;   // con la sim corriendo no se mueve nada
   // islas (por separado)
   const isla = ISLAS.find(i => Math.abs(x-i.x) < 42 && Math.abs(y-i.y) < 26);
   if (isla){ dragSel = { tipo:'isla', ref: isla, dx: x-isla.x, dy: y-isla.y, x0: x, y0: y }; dragMoved = false; e.preventDefault(); return; }
@@ -938,6 +984,7 @@ CV.addEventListener('click', e=>{
   const {x, y} = ptCanvas(e);
   if (dragMoved){ dragMoved = false; return; }   // era el fin de un arrastre, no un click
   // bancas: click las quita; si el modo ➕ está activo, click en piso las agrega
+  if (editarBloqueado()) return;
   const bi = bancas.findIndex(b => Math.abs(x-b.x) < 24 && Math.abs(y-b.y) < 16);
   if (bi >= 0){
     const b = bancas[bi];
@@ -961,13 +1008,14 @@ CV.addEventListener('click', e=>{
   document.getElementById('mName').textContent = t.name;
   document.getElementById('mGiro').textContent = 'Giro actual: ' + t.giro.nombre;
   const sel = document.getElementById('mSelect');
+  sel.disabled = editarBloqueado();
   sel.innerHTML = GIROS.map((g,i)=>`<option value="${i}" ${g===t.giro?'selected':''}>${g.nombre} · atracción ${g.atr}% · ${g.r[0]}-${g.r[1]} min</option>`).join('');
   document.getElementById('mToggleAntena').textContent = t.activada ? '🔴 Apagar antena' : '🟢 Activar antena';
   modal.classList.add('open');
 });
 document.getElementById('mClose').addEventListener('click', ()=> modal.classList.remove('open'));
 document.getElementById('mSelect').addEventListener('change', e=>{
-  if (!tiendaModal) return;
+  if (!tiendaModal || editarBloqueado()) return;
   tiendaModal.giro = GIROS[+e.target.value];
   document.getElementById('mGiro').textContent = 'Giro actual: ' + tiendaModal.giro.nombre;
   armarContadores(); renderStatic(); draw();
@@ -979,6 +1027,22 @@ document.getElementById('mToggleAntena').addEventListener('click', ()=>{
   armarContadores(); renderStatic(); draw();
 });
 modal.addEventListener('click', e=>{ if (e.target===modal) modal.classList.remove('open'); });
+
+// ================= Auditor =================
+const modalA = document.getElementById('modalAudit');
+document.getElementById('btnAudit').addEventListener('click', ()=>{
+  if (auditas.length >= 3) return;
+  modalA.classList.add('open');
+});
+document.getElementById('aClose').addEventListener('click', ()=> modalA.classList.remove('open'));
+document.getElementById('aAdd').addEventListener('click', ()=>{
+  if (auditas.length >= 3) return;
+  const perf = document.getElementById('aPerfil').value;
+  const p = crearPersona(perf);
+  personas.push(p);   // (llegada ya contada dentro de crearPersona)
+  draw();
+  modalA.classList.remove('open');
+});
 
 // ================= Controles =================
 document.getElementById('btnPlay').addEventListener('click', ()=>{
