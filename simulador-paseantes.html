@@ -109,8 +109,8 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   .kpi { flex: 1 1 200px; }
 }
 
-#modal, #modalAudit { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: none; align-items: center; justify-content: center; }
-#modal.open, #modalAudit.open { display: flex; }
+#modal, #modalAudit, #modalIsla { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: none; align-items: center; justify-content: center; }
+#modal.open, #modalAudit.open, #modalIsla.open { display: flex; }
 #modalBox {
   background: var(--appBackground); color: var(--ink); border: 1px solid var(--borderColor);
   border-radius: 18px; padding: 24px; min-width: 300px; max-width: 380px;
@@ -170,6 +170,17 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <span><span class="sw" id="swPersona" style="border-radius:50%"></span>Paseante</span>
 </div>
 <footer>Getin México © 2026 · Zona de detección = frente de la tienda · Plan por persona: destinos por giro, vueltas y permanencia</footer>
+
+<div id="modalIsla"><div id="modalBox">
+  <h3 id="iNombre">Isla</h3>
+  <div class="giroActual" id="iGiroActual">giro</div>
+  <label>Industria (catálogo — excluye grandes anclas):</label>
+  <select id="iSelect"></select>
+  <div class="actions">
+    <button class="btn-secondary" id="iToggle">🟢 Activar antena</button>
+    <button class="btn-primary" id="iClose">Cerrar</button>
+  </div>
+</div></div>
 
 <div id="modalAudit"><div id="modalBox">
   <h3>🔍 Auditar visita</h3>
@@ -278,12 +289,20 @@ const NEST_PERFIL = {
 
 // ================= Islas del centro (catálogo propio, SIN antena) =================
 // atracción: prob de que una persona que pasa cerca se detenga; pausa: [min,max] s
+function giroPorNombre(n){ return GIROS.find(g => g.nombre === n) || GIROS[0]; }
+const SIN_ISLA = new Set(['Cines','Supermercados','Calzado','Colchones','Trajes sastres','Gimnasios y fitness','Farmacias','Tiendas departamentales']);
+const GIROS_ISLA = GIROS.filter(g => !SIN_ISLA.has(g.nombre));   // industrias permitidas en islas
+const RADIO_ISLA = 68;   // antena de isla: mide todo alrededor (anillo circular)
 const ISLAS = [
-  { nombre:'🍰 Postres',  tipo:'postres',  atraccion:20, pausa:[60,180],  x:420, y:270 },
-  { nombre:'🍦 Helados',  tipo:'helados',  atraccion:18, pausa:[60,150],  x:545, y:270 },
-  { nombre:'☕ Café',     tipo:'cafe',     atraccion:22, pausa:[90,240],  x:420, y:370 },
-  { nombre:'🥞 Crepas',   tipo:'crepas',   atraccion:16, pausa:[90,240],  x:545, y:370 }
+  { nombre:'🍰 Postres',  tipo:'postres',  atraccion:20, pausa:[60,180],  x:420, y:270, giro: null, antena:false, cont:0 },
+  { nombre:'🍦 Helados',  tipo:'helados',  atraccion:18, pausa:[60,150],  x:545, y:270, giro: null, antena:false, cont:0 },
+  { nombre:'☕ Café',     tipo:'cafe',     atraccion:22, pausa:[90,240],  x:420, y:370, giro: null, antena:false, cont:0 },
+  { nombre:'🥞 Crepas',   tipo:'crepas',   atraccion:16, pausa:[90,240],  x:545, y:370, giro: null, antena:false, cont:0 }
 ];
+ISLAS[0].giro = giroPorNombre('Alimentos');
+ISLAS[1].giro = giroPorNombre('Alimentos');
+ISLAS[2].giro = giroPorNombre('Restaurantes');
+ISLAS[3].giro = giroPorNombre('Restaurantes');
 
 // ================= Accesos (TABLA 5): puertas mejoradas + escaleras al centro =================
 const ACCESOS = [
@@ -570,6 +589,7 @@ function reset(){
   simTime = 0;
   tiendas.forEach(t=>{ contadores[t.name]=0; t.dentro=0; t.entradas=0; });
   bancas.forEach(b=>b.ocupantes=0);
+  ISLAS.forEach(i=>{ i.cont=0; });
   estado.llegaron = 0; estado.salieron = 0; estado.porAcceso = {};
   auditas = []; pulsos = [];
   afluencia = parseInt(document.getElementById('afluencia').value) || 1800;
@@ -651,14 +671,27 @@ function renderStatic(){
   });
   // islas
   ISLAS.forEach(i=>{
+    // anillo de detección si la antena está activa (se pinta antes del puesto)
+    if (i.antena){
+      C.fillStyle = PAL.deteccion;
+      C.beginPath(); C.arc(i.x, i.y, RADIO_ISLA, 0, Math.PI*2); C.fill();
+      C.strokeStyle = 'rgba(44,174,121,.8)'; C.lineWidth = 2; C.stroke();
+    }
     C.fillStyle = '#f5efe6';
     C.beginPath();
     C.moveTo(i.x-32,i.y-24); C.arcTo(i.x+38,i.y-24,i.x+38,i.y+24,6); C.arcTo(i.x+38,i.y+24,i.x-38,i.y+24,6);
     C.arcTo(i.x-38,i.y+24,i.x-38,i.y-24,6); C.arcTo(i.x-38,i.y-24,i.x+38,i.y-24,6); C.closePath();
     C.fill();
-    C.strokeStyle = '#b85c8a'; C.lineWidth = 2; C.stroke();
-    C.fillStyle = '#7d3256'; C.font = '600 10px Cabin, Arial'; C.textAlign='center';
+    C.strokeStyle = i.antena ? PAL.antena : '#b85c8a'; C.lineWidth = i.antena ? 3 : 2; C.stroke();
+    C.fillStyle = i.antena ? '#1c6f4d' : '#7d3256'; C.font = '600 10px Cabin, Arial'; C.textAlign='center';
     C.fillText(i.nombre, i.x, i.y+2);
+    if (i.giro){
+      C.globalAlpha = i.antena ? .95 : .55;
+      C.font = '400 8px Cabin, Arial';
+      let g = i.giro.nombre; if (g.length>14) g = g.slice(0,13)+'…';
+      C.fillText(g, i.x, i.y+14);
+      C.globalAlpha = 1;
+    }
   });
   // puertas y escaleras
   ACCESOS.forEach(a=>{
@@ -709,7 +742,8 @@ function draw(){
   PAL = palette();
   document.getElementById('swPersona').style.background = PAL.persona;
   // si cambió alguna antena o giro, regenerar el cache
-  const firma = tiendas.map(t => (t.activada ? 1 : 0) + t.giro.nombre).join('|') + '#' + bancas.length;
+  const firma = tiendas.map(t => (t.activada ? 1 : 0) + t.giro.nombre).join('|') + '#' + bancas.length +
+    '#' + ISLAS.map(i => (i.antena?1:0) + (i.giro?i.giro.nombre:'') + i.x.toFixed(0) + i.y.toFixed(0)).join(',');
   if (firma !== __firma || staticDirty){ __firma = firma; staticDirty = false; renderStatic(); }
   ctx.save();
   ctx.setTransform(1,0,0,1,0,0);
@@ -735,6 +769,13 @@ function draw(){
       ctx.fillStyle = PAL.antenaTxt;
       ctx.fillText('👥 '+t.dentro, t.x+t.w/2, t.y+t.h-2);
     }
+  });
+  // dinámico 1.5: contador de islas con antena
+  ISLAS.forEach(i=>{
+    if (!i.antena) return;
+    ctx.fillStyle = PAL.antenaTxt;
+    ctx.font = '700 12px Roboto, Arial'; ctx.textAlign='center';
+    ctx.fillText(i.cont, i.x, i.y-30);
   });
   // dinámico 2: banca con ocupación (recalculada por fuente-verdad: no se queda pegada)
   bancas.forEach(b => {
@@ -952,6 +993,19 @@ function step(p, dt){
     }
   }
 
+  // conteo por anillo de islas con antena (todo alrededor)
+  if (p.state !== 'inStore'){
+    ISLAS.forEach((i, ii) => {
+      if (!i.antena) return;
+      const key = 'I' + ii;
+      const dentroIsla = (p.state !== 'inStore') && (Math.hypot(p.x-i.x, p.y-i.y) < RADIO_ISLA);
+      if (dentroIsla && !p.dentro[key]){
+        i.cont++;
+      }
+      p.dentro[key] = dentroIsla;
+    });
+  }
+
   // conteo por zona de detección
   if (p.state !== 'inStore'){
     activas().forEach(t=>{
@@ -1021,7 +1075,9 @@ window.addEventListener('mouseup', ()=>{ dragSel = null; });
 // ================= Modal =================
 const modal = document.getElementById('modal');
 let tiendaModal = null;
+let islaModal = null;
 let modoBanca = false;
+const modalI = document.getElementById('modalIsla');
 CV.addEventListener('click', e=>{
   const {x, y} = ptCanvas(e);
   if (dragMoved){ dragMoved = false; return; }   // era el fin de un arrastre, no un click
@@ -1042,6 +1098,20 @@ CV.addEventListener('click', e=>{
     tiendas.forEach(t => { const d = Math.hypot(t.x+t.w/2-x, t.y+t.h/2-y); if (d < dd){ dd = d; mejor = t; } });
     bancas.push({ x, y, tienda: mejor, ocupantes: 0 });
     invalidateStatic();
+    return;
+  }
+  // isla (click corto sin arrastre, sin mover): modal giro + antena
+  const islaC = ISLAS.find(i => Math.abs(x-i.x) < 38 && Math.abs(y-i.y) < 24);
+  if (islaC){
+    islaModal = islaC;
+    document.getElementById('iNombre').textContent = islaC.nombre;
+    document.getElementById('iGiroActual').textContent = 'Industria actual: ' + (islaC.giro ? islaC.giro.nombre : '—');
+    const selI = document.getElementById('iSelect');
+    selI.disabled = editarBloqueado();
+    selI.innerHTML = GIROS_ISLA.map((g,i2)=>`<option value="${i2}" ${g===islaC.giro?'selected':''}>${g.nombre} · atracción ${g.atr}% · ${g.r[0]}-${g.r[1]} min</option>`).join('');
+    const ti = document.getElementById('iToggle');
+    ti.textContent = islaC.antena ? '🔴 Apagar antena' : '🟢 Activar antena';
+    modalI.classList.add('open');
     return;
   }
   const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h);
@@ -1069,6 +1139,21 @@ document.getElementById('mToggleAntena').addEventListener('click', ()=>{
   armarContadores(); renderStatic(); draw();
 });
 modal.addEventListener('click', e=>{ if (e.target===modal) modal.classList.remove('open'); });
+document.getElementById('iClose').addEventListener('click', ()=> modalI.classList.remove('open'));
+modalI.addEventListener('click', e=>{ if (e.target===modalI) modalI.classList.remove('open'); });
+document.getElementById('iSelect').addEventListener('change', e=>{
+  if (!islaModal || editarBloqueado()) return;
+  islaModal.giro = GIROS_ISLA[+e.target.value];
+  document.getElementById('iGiroActual').textContent = 'Industria actual: ' + islaC_label(islaModal);
+  draw();
+});
+document.getElementById('iToggle').addEventListener('click', ()=>{
+  if (!islaModal) return;
+  islaModal.antena = !islaModal.antena;
+  document.getElementById('iToggle').textContent = islaModal.antena ? '🔴 Apagar antena' : '🟢 Activar antena';
+  draw();
+});
+function islaC_label(i){ return i.giro ? i.giro.nombre : '—'; }
 
 // ================= Auditor =================
 const modalA = document.getElementById('modalAudit');
