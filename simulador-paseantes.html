@@ -553,8 +553,11 @@ const offC = document.createElement('canvas');
 const offCtx = offC.getContext('2d');
 let cacheDpr = 2;
 let __firma = '';
+let staticDirty = false;      // marcar y regenerar 1 vez por frame (no 1 vez por mousemove)
+function invalidateStatic(){ staticDirty = true; }
 function renderStatic(){
-  offC.width = W * cacheDpr; offC.height = H * cacheDpr;
+  const dims = W * cacheDpr, dimh = H * cacheDpr;
+  if (offC.width !== dims){ offC.width = dims; offC.height = dimh; }
   offCtx.setTransform(cacheDpr, 0, 0, cacheDpr, 0, 0);
   const C = offCtx;
   C.fillStyle = PAL.plaza; C.fillRect(0,0,W,H);
@@ -633,7 +636,7 @@ function draw(){
   document.getElementById('swPersona').style.background = PAL.persona;
   // si cambió alguna antena o giro, regenerar el cache
   const firma = tiendas.map(t => (t.activada ? 1 : 0) + t.giro.nombre).join('|') + '#' + bancas.length;
-  if (firma !== __firma){ __firma = firma; renderStatic(); }
+  if (firma !== __firma || staticDirty){ __firma = firma; staticDirty = false; renderStatic(); }
   ctx.save();
   ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,CV.width,CV.height);
@@ -843,7 +846,7 @@ CV.addEventListener('mousedown', e=>{
   const {x, y} = ptCanvas(e);
   // islas (por separado)
   const isla = ISLAS.find(i => Math.abs(x-i.x) < 42 && Math.abs(y-i.y) < 26);
-  if (isla){ dragSel = { tipo:'isla', ref: isla, dx: x-isla.x, dy: y-isla.y }; dragMoved = false; e.preventDefault(); return; }
+  if (isla){ dragSel = { tipo:'isla', ref: isla, dx: x-isla.x, dy: y-isla.y, x0: x, y0: y }; dragMoved = false; e.preventDefault(); return; }
   // bancas
   const bn = bancas.find(b => Math.abs(x-b.x) < 20 && Math.abs(y-b.y) < 14);
   if (bn){ dragSel = { tipo:'banca', ref: bn, dx: x-bn.x, dy: y-bn.y, x0: x, y0: y }; dragMoved = false; e.preventDefault(); return; }
@@ -878,7 +881,7 @@ CV.addEventListener('mousemove', e=>{
     }
   }
   if (Math.hypot(x - dragSel.x0, y - dragSel.y0) > 4) dragMoved = true;
-  if (dragMoved) renderStatic();
+  if (dragMoved && dragSel.tipo !== 'banca') invalidateStatic();  // bancas están en la capa dinámica
   e.preventDefault();
 });
 window.addEventListener('mouseup', ()=>{ dragSel = null; });
@@ -897,7 +900,7 @@ CV.addEventListener('click', e=>{
     // liberar sentados
     personas.forEach(p => { if (p.detenteBanca === b){ p.detenteBanca = null; p.detente = null; p.reanudar = 0; } });
     bancas.splice(bi, 1);
-    renderStatic();
+    invalidateStatic();
     return;
   }
   if (modoBanca){
@@ -905,7 +908,7 @@ CV.addEventListener('click', e=>{
     let mejor = tiendas[0], dd = 1e9;
     tiendas.forEach(t => { const d = Math.hypot(t.x+t.w/2-x, t.y+t.h/2-y); if (d < dd){ dd = d; mejor = t; } });
     bancas.push({ x, y, tienda: mejor, ocupantes: 0 });
-    renderStatic();
+    invalidateStatic();
     return;
   }
   const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h);
