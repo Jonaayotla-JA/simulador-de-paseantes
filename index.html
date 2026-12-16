@@ -142,6 +142,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   </div>
   <button id="btnPlay" class="btn-primary">▶ Play</button>
   <button id="btnReiniciar" class="btn-secondary">↺ Reiniciar</button>
+  <button id="btnBanca" class="btn-secondary">🪑➕ Bancas</button>
   <div class="ctl">
     <label>Velocidad:</label>
     <input type="range" id="velSlider" min="1" max="20" value="10">
@@ -150,7 +151,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <div class="ctl clock"><span>⏱ <span id="tiempo">00:00</span></span></div>
   <div class="ctl clock"><span>👥 dentro: <b id="dentro">0</b></span></div>
 </div>
-<div class="hint">🖱️ <b>Click en una tienda</b>: activar antena y elegir su giro · <b>Arrastrá las islas, las puertas y las escaleras</b> para moverlas</div>
+<div class="hint">🖱️ <b>Click en una tienda</b>: antena y giro · <b>Drag</b>: mover islas/puertas/escaleras · <b>🪑➕ Bancas</b>: activar y click en el piso para agregar; click sobre una banca la quita · cupo <b>4</b>, sentada <b>1-5 min</b></div>
 
 <div id="main">
   <div class="side" id="panelIzq"></div>
@@ -290,7 +291,7 @@ const bancas = tiendas.map((t,i)=>{
   const esHoriz = t.w > t.h;
   const x = esHoriz ? z.x + z.w*fr : z.x + z.w/2;
   const y = esHoriz ? z.y + z.h/2 : z.y + z.h*fr;
-  return { x, y, tienda: t };
+  return { x, y, tienda: t, ocupantes: 0 };
 });
 
 // ================= Zona caminable + obstáculos (islas) =================
@@ -493,6 +494,7 @@ function reset(){
   personas = [];
   simTime = 0;
   tiendas.forEach(t=>{ contadores[t.name]=0; t.dentro=0; t.entradas=0; });
+  bancas.forEach(b=>b.ocupantes=0);
   estado.llegaron = 0; estado.salieron = 0; estado.porAcceso = {};
   afluencia = parseInt(document.getElementById('afluencia').value) || 1800;
   planPrograma();
@@ -633,6 +635,10 @@ function draw(){
     roundRect(b.x-16, b.y-5, 32, 8, 3); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.18)';
     ctx.fillRect(b.x-16, b.y-9, 32, 3);
+    // ocupación (cupo 4)
+    ctx.fillStyle = b.ocupantes > 0 ? '#5d4a33' : PAL.tiendaTxt;
+    ctx.font = '600 8px Roboto, Arial'; ctx.textAlign = 'center';
+    ctx.fillText(b.ocupantes + '/4', b.x, b.y-12);
   });
 
   personas.forEach(p=>{
@@ -707,6 +713,7 @@ function step(p, dt){
     return;
   }
   if (simTime < p.reanudar) return;
+  if (p.detenteBanca){ p.detenteBanca.ocupantes--; p.detenteBanca = null; }
   p.detente = null;
 
   if (p.state === 'walking'){
@@ -721,11 +728,13 @@ function step(p, dt){
       p.x = isla.x + lado*44; p.y = isla.y + 29;
       return;
     }
-    const b = bancas.find(b => b.tienda.activada && Math.abs(b.x-p.x) < 14 && Math.abs(b.y-p.y) < 28);
+    const b = bancas.find(b => b.ocupantes < 4 && b.tienda.activada && Math.abs(b.x-p.x) < 20 && Math.abs(b.y-p.y) < 30);
     if (b && Math.random() < 0.30){
       p.detente = 'banca';
-      p.reanudar = simTime + 10 + Math.random()*30;
-      p.x = b.x; p.y = b.y;
+      p.detenteBanca = b;
+      b.ocupantes++;
+      p.x = b.x - 14 + (b.ocupantes-1)*9; p.y = b.y;
+      p.reanudar = simTime + 60 + Math.random()*240; // sentada de 1 a 5 minutos
       return;
     }
 
@@ -845,9 +854,26 @@ window.addEventListener('mouseup', ()=>{ dragSel = null; });
 // ================= Modal =================
 const modal = document.getElementById('modal');
 let tiendaModal = null;
+let modoBanca = false;
 CV.addEventListener('click', e=>{
   const {x, y} = ptCanvas(e);
   if (dragMoved){ dragMoved = false; return; }   // era el fin de un arrastre, no un click
+  // bancas: click las quita; si el modo ➕ está activo, click en piso las agrega
+  const bi = bancas.findIndex(b => Math.abs(x-b.x) < 24 && Math.abs(y-b.y) < 16);
+  if (bi >= 0){
+    const b = bancas[bi];
+    // liberar sentados
+    personas.forEach(p => { if (p.detenteBanca === b){ p.detenteBanca = null; p.detente = null; p.reanudar = 0; } });
+    bancas.splice(bi, 1);
+    return;
+  }
+  if (modoBanca){
+    if (x < ZONA.x1+20 || x > ZONA.x2-20 || y < ZONA.y1+20 || y > ZONA.y2-20) return;
+    let mejor = tiendas[0], dd = 1e9;
+    tiendas.forEach(t => { const d = Math.hypot(t.x+t.w/2-x, t.y+t.h/2-y); if (d < dd){ dd = d; mejor = t; } });
+    bancas.push({ x, y, tienda: mejor, ocupantes: 0 });
+    return;
+  }
   const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h);
   if (!t) return;
   tiendaModal = t;
@@ -888,6 +914,11 @@ document.getElementById('afluencia').addEventListener('change', ()=>{
   planPrograma();
 });
 document.getElementById('btnReiniciar').addEventListener('click', ()=>{ reset(); });
+document.getElementById('btnBanca').addEventListener('click', function(){
+  modoBanca = !modoBanca;
+  this.style.background = modoBanca ? 'var(--getinGreen)' : 'var(--containerBackground)';
+  this.style.color = modoBanca ? '#fff' : 'var(--fontColor)';
+});
 document.getElementById('btnTema').addEventListener('click', ()=>{
   const root = document.documentElement;
   const oscuro = root.getAttribute('data-theme') === 'dark';
