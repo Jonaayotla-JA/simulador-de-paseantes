@@ -207,30 +207,58 @@ function palette(){
 }
 let PAL = palette();
 
-// ================= TABLA 1 (catálogo + participación) + TABLA 4 (permanencia) =================
+// ================= CATÁLOGO v8 (Mat): industrias con atracción NO excluyente =================
+// atr: probabilidad independiente de que la persona conecte con el giro (suma > 100%)
+// r: permanencia [min,max] en minutos (uniforme al entrar)
 const GIROS = [
-  { nombre:'Supermercados y autoservicio',    p:18, tp:35,  r:[20,60] },
-  { nombre:'Tiendas departamentales',         p:16, tp:30,  r:[15,50] },
-  { nombre:'Ropa, calzado y accesorios',      p:14, tp:20,  r:[10,35] },
-  { nombre:'Restaurantes y comida rápida',    p:13, tp:50,  r:[20,80] },
-  { nombre:'Cines',                           p:10, tp:120, r:[90,160] },
-  { nombre:'Servicios financieros',           p:7,  tp:15,  r:[5,30] },
-  { nombre:'Gimnasios y fitness',             p:6,  tp:75,  r:[45,110] },
-  { nombre:'Electrónica, tecnología y hogar', p:6,  tp:25,  r:[10,45] },
-  { nombre:'Farmacias y salud',               p:5,  tp:12,  r:[5,25] },
-  { nombre:'Entretenimiento y recreación',    p:5,  tp:60,  r:[30,100] }
+  { nombre:'Accesorios',                      atr:0.6,  r:[5,15] },
+  { nombre:'Accesorios deportivos',           atr:0.8,  r:[8,20] },
+  { nombre:'Accesorios para el hogar',        atr:2.9,  r:[10,25] },
+  { nombre:'Alimentos',                       atr:4.1,  r:[5,15] },
+  { nombre:'Calzado',                         atr:1.4,  r:[10,25] },
+  { nombre:'Colchones',                       atr:0.4,  r:[10,25] },
+  { nombre:'Electronicos',                    atr:3.2,  r:[10,30] },
+  { nombre:'Ferretería',                      atr:1.0,  r:[10,25] },
+  { nombre:'Joyería',                         atr:0.6,  r:[8,20] },
+  { nombre:'Ópticas',                         atr:0.9,  r:[10,25] },
+  { nombre:'Productos asiáticos',             atr:2.7,  r:[10,25] },
+  { nombre:'Productos de belleza',            atr:1.2,  r:[8,20] },
+  { nombre:'Ropa',                            atr:3.0,  r:[15,35] },
+  { nombre:'Ropa caballero',                  atr:1.2,  r:[10,25] },
+  { nombre:'Ropa dama',                       atr:1.8,  r:[15,35] },
+  { nombre:'Servicios',                       atr:1.1,  r:[10,30] },
+  { nombre:'Souvenirs',                       atr:1.3,  r:[5,15] },
+  { nombre:'Tienda de Deportes',              atr:1.1,  r:[15,30] },
+  { nombre:'Trajes de baño',                  atr:0.7,  r:[10,25] },
+  { nombre:'Trajes sastres',                  atr:1.0,  r:[15,35] },
+  { nombre:'Supermercados',                   atr:12,   r:[20,45] },
+  { nombre:'Tiendas departamentales',         atr:6,    r:[20,50] },
+  { nombre:'Restaurantes',                    atr:10,   r:[30,60] },
+  { nombre:'Cines',                           atr:3,    r:[90,150] },
+  { nombre:'Bancos y servicios financieros',  atr:5,    r:[10,30] },
+  { nombre:'Gimnasios y fitness',             atr:3,    r:[45,90] },
+  { nombre:'Farmacias',                       atr:8,    r:[5,15] },
+  { nombre:'Entretenimiento y recreación',    atr:7,    r:[30,90] }
 ];
 
-// TABLA 2 + 2b: tipos de visitante
-const TIPOS = [
-  { nombre:'rápida',     p:25, lo:1, hi:2 },
-  { nombre:'habitual',   p:35, lo:2, hi:3 },
-  { nombre:'compras',    p:25, lo:3, hi:5 },
-  { nombre:'recreativa', p:15, lo:4, hi:6 }
+// ================= PIPELINE v8: perfil → vueltas → nº establecimientos =================
+const PERFILES = [
+  { nombre:'compra rápida',       p:30 },
+  { nombre:'convencional',        p:50 },
+  { nombre:'estadía prolongada',  p:20 }
 ];
-
-// TABLA 3: vueltas antes de cada destination
-const VUELTAS = [[1,40],[2,30],[3,20],[4,10]];
+// Imagen 1: vueltas por perfil
+const VUELTAS_PERFIL = {
+  'compra rápida':      [[1,85],[2,15]],
+  'convencional':       [[1,60],[2,35],[3,5]],
+  'estadía prolongada': [[1,25],[2,50],[3,25]]
+};
+// Imagen 2: nº de establecimientos por perfil
+const NEST_PERFIL = {
+  'compra rápida':      [[1,65],[2,30],[3,5]],
+  'convencional':       [[1,0],[2,25],[3,35],[4,25],[5,15]],
+  'estadía prolongada': [[1,0],[2,5],[3,15],[4,30],[5,30],[6,20]]
+};
 
 // ================= Islas del centro (catálogo propio, SIN antena) =================
 // atracción: prob de que una persona que pasa cerca se detenga; pausa: [min,max] s
@@ -333,23 +361,39 @@ function elegirAcceso(){
   for (const a of ACCESOS){ r -= a.p; if (r<=0) return a; }
   return ACCESOS[0];
 }
-function rollTipo(){
+function rollPerfil(){
   let r = Math.random()*100;
-  for (const t of TIPOS){ r -= t.p; if (r<=0) return t; }
-  return TIPOS[0];
+  for (const t of PERFILES){ r -= t.p; if (r<=0) return t; }
+  return PERFILES[0];
 }
-function rollVueltas(){
+function rollTabla(tabla){
   let r = Math.random()*100;
-  for (const [v,p] of VUELTAS){ r -= p; if (r<=0) return v; }
-  return 1;
+  for (const [v,p] of tabla){ r -= p; if (r<=0) return v; }
+  return tabla[0][0];
 }
-function elegirDestino(excluidos){
-  let r = Math.random()*100;
-  let elegido = null;
-  for (const g of GIROS){ r -= g.p; if (r<=0){ elegido = g; break; } }
-  if (!elegido) return null;
-  const posibles = tiendas.filter(t => t.giro === elegido && !excluidos.includes(t));
-  return posibles.length ? posibles[Math.floor(Math.random()*posibles.length)] : null;
+// selección de establecimientos: ronda(s) de atracción independiente por tienda
+function elegirDestinos(perfil, nEst){
+  let conectadas = tiendas.filter(t => t.atr !== 0 && Math.random()*100 < t.giro.atr);
+  const elegidas = [];
+  // ronda 1: al azar entre las conectadas
+  for (let i = 0; i < nEst && conectadas.length; i++){
+    const idx = Math.floor(Math.random()*conectadas.length);
+    elegidas.push(conectadas.splice(idx, 1)[0]);
+  }
+  // ronda 2: nueva tirada solo entre las que NO conectaron
+  if (elegidas.length < nEst){
+    let extra = tiendas.filter(t => !elegidas.includes(t) && Math.random()*100 < t.giro.atr);
+    for (let i = 0; i < nEst - elegidas.length && extra.length; i++){
+      const idx = Math.floor(Math.random()*extra.length);
+      elegidas.push(extra.splice(idx, 1)[0]);
+    }
+  }
+  // orden aleatorio
+  for (let i = elegidas.length-1; i > 0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [elegidas[i], elegidas[j]] = [elegidas[j], elegidas[i]];
+  }
+  return elegidas;
 }
 
 // ====== LAP_DIST: distancia que constituye "1 vuelta" ======
@@ -464,18 +508,19 @@ function pathHacia(p, to){
 }
 
 function crearPersona(){
-  const tipo = rollTipo();
-  const nDests = tipo.lo + Math.floor(Math.random()*(tipo.hi-tipo.lo+1));
-  const dests = []; const excl = [];
-  for (let i=0;i<nDests;i++){
-    const d = elegirDestino(excl);
-    if (d){ dests.push(d); excl.push(d); }
-  }
+  const perfil = rollPerfil();
+  const vueltasTot = rollTabla(VUELTAS_PERFIL[perfil.nombre]);
+  const nEst = rollTabla(NEST_PERFIL[perfil.nombre]);
+  const dests = elegirDestinos(perfil, nEst);
+  // entradas distribuidas a lo largo de las vueltas
+  const triggers = dests.map((d,i) => Math.max(1, Math.round(vueltasTot * (i+1) / (dests.length||1))));
   const acceso = elegirAcceso();
   const p = {
-    tipo: tipo.nombre,
+    tipo: perfil.nombre,
     dests, destIdx: 0,
-    vueltasRest: rollVueltas(),
+    triggers,
+    vueltasTot,
+    vueltasRest: vueltasTot,
     traveled: 0,
     x: acceso.x, y: acceso.y,
     speed: 1.2 + Math.random()*1.3,
@@ -723,15 +768,8 @@ function step(p, dt){
       p.state = 'walking';
       planRutaLibre(p);
       if (p.destIdx >= p.dests.length){
-        p.state = 'exiting';
-        p.exitAcceso = elegirAcceso();
-        // ruta en L: primero por el borde (arriba/abajo) y luego a la puerta
-        const borde = (p.y < 315) ? 1 : -1;
-        const yBorde = 315 + borde*115;   // banda segura fuera del bloque central
-        p.ruta = [{x: p.x + 20, y: yBorde}, {x: p.exitAcceso.x > 480 ? 870 : 90, y: yBorde}, {x: p.exitAcceso.x, y: p.exitAcceso.y + 30}, {x: p.exitAcceso.x, y: p.exitAcceso.y}];
-      } else {
-        p.vueltasRest = rollVueltas();
-        p.traveled = 0;
+        // terminó sus visitas: completa las vueltas restantes de su perfil antes de salir
+        p.soloVuelta = true;
       }
     }
     return;
@@ -782,12 +820,18 @@ function step(p, dt){
     // vueltas por distancia recorrida (1 vuelta = perímetro histórico)
     p.traveled += (p.speed*dt);
     p.lapsDone = Math.floor(p.traveled / LAP_DIST);
-    if (p.destIdx < p.dests.length && p.lapsDone >= p.vueltasRest){
+    if (p.destIdx < p.dests.length && p.lapsDone >= p.triggers[p.destIdx]){
+      // toca entrar al próximo establecimiento de su lista
       const t = p.dests[p.destIdx];
       const z = deteccionRect(t);
       p.state = 'toStore';
       p.target = { x: z.x + z.w/2, y: z.y + z.h/2 };
       p.ruta = pathHacia(p, p.target);
+    } else if (p.destIdx >= p.dests.length && p.lapsDone >= p.vueltasTot){
+      // completó el plan completo (visitas + vueltas): sale por su acceso
+      p.state = 'exiting';
+      p.exitAcceso = elegirAcceso();
+      p.ruta = pathHacia(p, { x: p.exitAcceso.x, y: p.exitAcceso.y });
     }
   }
   else if (p.state === 'toStore'){
@@ -917,7 +961,7 @@ CV.addEventListener('click', e=>{
   document.getElementById('mName').textContent = t.name;
   document.getElementById('mGiro').textContent = 'Giro actual: ' + t.giro.nombre;
   const sel = document.getElementById('mSelect');
-  sel.innerHTML = GIROS.map((g,i)=>`<option value="${i}" ${g===t.giro?'selected':''}>${g.nombre} · destino ${g.p}% · ${g.r[0]}-${g.r[1]} min</option>`).join('');
+  sel.innerHTML = GIROS.map((g,i)=>`<option value="${i}" ${g===t.giro?'selected':''}>${g.nombre} · atracción ${g.atr}% · ${g.r[0]}-${g.r[1]} min</option>`).join('');
   document.getElementById('mToggleAntena').textContent = t.activada ? '🔴 Apagar antena' : '🟢 Activar antena';
   modal.classList.add('open');
 });
