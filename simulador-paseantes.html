@@ -844,15 +844,25 @@ CV.addEventListener('mousedown', e=>{
   // islas (por separado)
   const isla = ISLAS.find(i => Math.abs(x-i.x) < 42 && Math.abs(y-i.y) < 26);
   if (isla){ dragSel = { tipo:'isla', ref: isla, dx: x-isla.x, dy: y-isla.y }; dragMoved = false; e.preventDefault(); return; }
+  // bancas
+  const bn = bancas.find(b => Math.abs(x-b.x) < 20 && Math.abs(y-b.y) < 14);
+  if (bn){ dragSel = { tipo:'banca', ref: bn, dx: x-bn.x, dy: y-bn.y, x0: x, y0: y }; dragMoved = false; e.preventDefault(); return; }
   // accesos: puertas y escaleras
   const acc = ACCESOS.find(a => Math.abs(x-a.x) < (a.tipo==='puerta'?22:26) && Math.abs(y-a.y) < 20);
-  if (acc){ dragSel = { tipo:'acceso', ref: acc, dx: x-acc.x, dy: y-acc.y }; dragMoved = false; e.preventDefault(); return; }
+  if (acc){ dragSel = { tipo:'acceso', ref: acc, dx: x-acc.x, dy: y-acc.y, x0: x, y0: y }; dragMoved = false; e.preventDefault(); return; }
   dragSel = null;
 });
 CV.addEventListener('mousemove', e=>{
   if (!dragSel) return;
   const {x, y} = ptCanvas(e);
-  if (dragSel.tipo === 'isla'){
+  if (dragSel.tipo === 'banca'){
+    const nx = clamp(x - dragSel.dx, ZONA.x1+22, ZONA.x2-22);
+    const ny = clamp(y - dragSel.dy, ZONA.y1+20, ZONA.y2-20);
+    const delx = nx - dragSel.ref.x, dely = ny - dragSel.ref.y;
+    dragSel.ref.x = nx; dragSel.ref.y = ny;
+    // los sentados viajan con la banca
+    personas.forEach(p => { if (p.detenteBanca === dragSel.ref){ p.x += delx; p.y += dely; } });
+  } else if (dragSel.tipo === 'isla'){
     dragSel.ref.x = clamp(x - dragSel.dx, 180, 780);
     dragSel.ref.y = clamp(y - dragSel.dy, 175, 455);
   } else {
@@ -867,8 +877,8 @@ CV.addEventListener('mousemove', e=>{
       a.y = clamp(y - dragSel.dy, 150, 480);
     }
   }
-  dragMoved = true;
-  renderStatic();
+  if (Math.hypot(x - dragSel.x0, y - dragSel.y0) > 4) dragMoved = true;
+  if (dragMoved) renderStatic();
   e.preventDefault();
 });
 window.addEventListener('mouseup', ()=>{ dragSel = null; });
