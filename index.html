@@ -426,7 +426,7 @@ let contadores = {}; tiendas.forEach(t=>contadores[t.name]=0);
 let spawnQueue = [];
 let afluencia = 1800;
 const MAX_PERSONAS = 4000;
-const estado = { llegaron:0, salieron:0, porAcceso:{} };
+const estado = { llegaron:0, salieron:0, porAcceso:{}, salidasPorAcceso:{} };
 let auditas = [];   // hasta 3 personas auditadas a la vez
 
 function planPrograma(){
@@ -617,7 +617,7 @@ function refreshTotales(){
     const btnA = document.getElementById('btnAudit');
   if (btnA) btnA.textContent = `🔍 Auditar visita ( ${auditas.length}/3 )`;
   const acc = document.getElementById('cv-ACCES');
-  if (acc) acc.innerHTML = ACCESOS.map(a=>`${a.nombre==='Entrada 1'?'E1':a.nombre==='Entrada 2'?'E2':a.nombre==='Escalera 1'?'ESC1':'ESC2'}: ${estado.porAcceso[a.nombre]||0}`).join(' · ');
+  if (acc) acc.innerHTML = ACCESOS.map(a=>{ const k=a.nombre==='Entrada 1'?'E1':a.nombre==='Entrada 2'?'E2':a.nombre==='Escalera 1'?'ESC1':'ESC2'; return k+': ↥'+(estado.porAcceso[a.nombre]||0)+' ↧'+(estado.salidasPorAcceso[a.nombre]||0); }).join(' · ');
 }
 function totalPases(){ return activas().reduce((a,t)=>a+contadores[t.name],0); }
 
@@ -756,7 +756,8 @@ function draw(){
       ctx.fillStyle = '#7c1fa2';
       ctx.beginPath(); ctx.arc(ax, ay-14, 9, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = '#ffd400'; ctx.font = '700 10px Roboto, Arial'; ctx.textAlign = 'center';
-      ctx.fillText('A'+p.audita.n + (dentro ? ' 🏬' : ''), ax, ay-10);
+      const etiqueta = 'A'+p.audita.n + (p.state==='inStore' ? ' 🏬' : (p.state==='exiting' ? ' 🚪' : ''));
+      ctx.fillText(etiqueta, ax, ay-10);
       return;
     }
     if (p.state === 'inStore') return;
@@ -910,12 +911,20 @@ function step(p, dt){
     }
   }
   else if (p.state === 'exiting'){
-    // salida más apurada (×2.5) y ruta en L hasta la puerta, sin atravesar el centro
+    // salida más apurada (×2.5); si la ruta quedó vacía, se regenera (nunca NAN)
+    if (!p.ruta || p.ruta.length === 0){
+      if (!p.exitAcceso){ p.salio = true; estado.salieron++; return; }
+      p.ruta = pathHacia(p, {x: p.exitAcceso.x, y: p.exitAcceso.y});
+      if (!p.ruta.length){ p.salio = true; estado.salieron++; return; }
+    }
     const tgt = p.ruta[0];
     const dx = tgt.x-p.x, dy = tgt.y-p.y;
     const d = Math.hypot(dx,dy);
     const dist = p.speed*2.5*dt;
-    if (d <= dist){ p.salio = true; estado.salieron++; }
+    if (d <= dist){
+      p.salio = true; estado.salieron++;
+      if (p.exitAcceso) estado.salidasPorAcceso[p.exitAcceso.nombre] = (estado.salidasPorAcceso[p.exitAcceso.nombre]||0) + 1;
+    }
     else { p.x += dx/d*dist; p.y += dy/d*dist; }
   }
 
