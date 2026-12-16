@@ -740,19 +740,26 @@ function draw(){
     ctx.fillText(b.ocupantes + '/4', b.x, b.y-12);
   });
   // dinámico 3: personas
+  // auditadas SIEMPRE visibles: si están dentro de una tienda, quedan fijas sobre el frente del local
   personas.forEach(p=>{
-    if (p.state === 'inStore') return;
     if (p.audita){
-      // persona auditada: color llamativo + etiqueta
-      ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI*2);
+      let ax = p.x, ay = p.y, dentro = false;
+      if (p.state === 'inStore' && p.destActual){
+        const t = p.destActual;
+        const z = deteccionRect(t);
+        ax = z.x + z.w/2; ay = z.y + z.h/2;
+        dentro = true;
+      }
+      ctx.beginPath(); ctx.arc(ax, ay, 7, 0, Math.PI*2);
       ctx.fillStyle = '#7c1fa2'; ctx.fill();
       ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = '#7c1fa2';
-      ctx.beginPath(); ctx.arc(p.x, p.y-14, 9, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ax, ay-14, 9, 0, Math.PI*2); ctx.fill();
       ctx.fillStyle = '#ffd400'; ctx.font = '700 10px Roboto, Arial'; ctx.textAlign = 'center';
-      ctx.fillText('A'+p.audita.n, p.x, p.y-10);
+      ctx.fillText('A'+p.audita.n + (dentro ? ' 🏬' : ''), ax, ay-10);
       return;
     }
+    if (p.state === 'inStore') return;
     const sentada = p.detente === 'banca';
     const parada = p.detente === 'isla';
     ctx.beginPath(); ctx.arc(p.x, p.y, (sentada||parada) ? 6 : p.r, 0, Math.PI*2);
