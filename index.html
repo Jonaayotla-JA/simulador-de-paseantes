@@ -428,6 +428,8 @@ let afluencia = 1800;
 const MAX_PERSONAS = 4000;
 const estado = { llegaron:0, salieron:0, porAcceso:{}, salidasPorAcceso:{} };
 let auditas = [];   // hasta 3 personas auditadas a la vez
+let pulsos = [];    // anillos en accesos: entrada/salida visible
+function pulso(x, y){ pulsos.push({ x, y, n: 0 }); }
 
 function planPrograma(){
   spawnQueue = [];
@@ -557,6 +559,7 @@ function crearPersona(perfilForzado){
     auditas.push(p);
   }
   planRutaLibre(p);
+  pulso(acceso.x, acceso.y);
   estado.llegaron++;
   estado.porAcceso[acceso.nombre] = (estado.porAcceso[acceso.nombre]||0)+1;
   return p;
@@ -568,7 +571,7 @@ function reset(){
   tiendas.forEach(t=>{ contadores[t.name]=0; t.dentro=0; t.entradas=0; });
   bancas.forEach(b=>b.ocupantes=0);
   estado.llegaron = 0; estado.salieron = 0; estado.porAcceso = {};
-  auditas = [];
+  auditas = []; pulsos = [];
   afluencia = parseInt(document.getElementById('afluencia').value) || 1800;
   planPrograma();
   armarContadores();
@@ -722,8 +725,17 @@ function draw(){
     ctx.font = '700 13px Roboto, Arial'; ctx.textAlign='center';
     ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+22);
     if (t.dentro>0){
+      // cabezas visibles dentro del local (hastita 6)
+      const visibles = Math.min(t.dentro, 6);
+      for (let i2=0;i2<visibles;i2++){
+        const cx = t.x + 14 + i2*11, cy = t.y + t.h - 12;
+        ctx.beginPath(); ctx.arc(cx, cy, 3.4, 0, Math.PI*2);
+        ctx.fillStyle = t.activada ? 'rgba(255,255,255,.92)' : 'rgba(44,47,51,.65)';
+        ctx.fill();
+      }
       ctx.font = '500 9px Roboto, Arial';
-      ctx.fillText('👥 '+t.dentro, t.x+t.w/2, t.y+t.h-6);
+      ctx.fillStyle = PAL.antenaTxt;
+      ctx.fillText('👥 '+t.dentro, t.x+t.w/2, t.y+t.h-2);
     }
   });
   // dinámico 2: banca con ocupación (recalculada por fuente-verdad: no se queda pegada)
@@ -768,6 +780,14 @@ function draw(){
     ctx.strokeStyle = sentada ? '#8a6f4d' : (parada ? '#b85c8a' : PAL.personaBorde);
     ctx.lineWidth = (sentada||parada) ? 3 : 1.5; ctx.stroke();
   });
+
+  // pulsos de entrada/salida en accesos: anillo que se expande y se apaga
+  pulsos.forEach(pu => {
+    const r = 4 + pu.n * 1.6, alpha = Math.max(0, 1 - pu.n / 18);
+    ctx.beginPath(); ctx.arc(pu.x, pu.y, r, 0, Math.PI*2);
+    ctx.strokeStyle = `rgba(44,174,121,${alpha})`; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${alpha*0.7})`; ctx.lineWidth = 1; ctx.stroke();
+  });
 }
 function roundRect(x,y,w,h,r){
   ctx.beginPath();
@@ -806,6 +826,8 @@ function loop(ts){
     }
   }
 
+  pulsos.forEach(pu => pu.n++);
+  pulsos = pulsos.filter(pu => pu.n < 18);
   const hh = Math.floor(simTime/3600), mm = Math.floor((simTime%3600)/60), ss = Math.floor(simTime%60);
   document.getElementById('tiempo').textContent =
     String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
@@ -913,9 +935,9 @@ function step(p, dt){
   else if (p.state === 'exiting'){
     // salida más apurada (×2.5); si la ruta quedó vacía, se regenera (nunca NAN)
     if (!p.ruta || p.ruta.length === 0){
-      if (!p.exitAcceso){ p.salio = true; estado.salieron++; return; }
+      if (!p.exitAcceso){ p.salio = true; estado.salieron++; pulso(p.x, p.y); return; }
       p.ruta = pathHacia(p, {x: p.exitAcceso.x, y: p.exitAcceso.y});
-      if (!p.ruta.length){ p.salio = true; estado.salieron++; return; }
+      if (!p.ruta.length){ p.salio = true; estado.salieron++; pulso(p.x, p.y); return; }
     }
     const tgt = p.ruta[0];
     const dx = tgt.x-p.x, dy = tgt.y-p.y;
@@ -923,6 +945,7 @@ function step(p, dt){
     const dist = p.speed*2.5*dt;
     if (d <= dist){
       p.salio = true; estado.salieron++;
+      pulso(p.x, p.y);
       if (p.exitAcceso) estado.salidasPorAcceso[p.exitAcceso.nombre] = (estado.salidasPorAcceso[p.exitAcceso.nombre]||0) + 1;
     }
     else { p.x += dx/d*dist; p.y += dy/d*dist; }
