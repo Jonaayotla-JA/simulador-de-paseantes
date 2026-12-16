@@ -411,19 +411,32 @@ function rollTabla(tabla){
 }
 // selección de establecimientos: ronda(s) de atracción independiente por tienda
 function elegirDestinos(perfil, nEst){
-  let conectadas = tiendas.filter(t => t.atr !== 0 && Math.random()*100 < t.giro.atr);
+  // ronda 1: atracción independiente por tienda
+  let conectadas = tiendas.filter(t => Math.random()*100 < t.giro.atr);
   const elegidas = [];
-  // ronda 1: al azar entre las conectadas
   for (let i = 0; i < nEst && conectadas.length; i++){
     const idx = Math.floor(Math.random()*conectadas.length);
     elegidas.push(conectadas.splice(idx, 1)[0]);
   }
-  // ronda 2: nueva tirada solo entre las que NO conectaron
-  if (elegidas.length < nEst){
+  // rondas 2-6: nuevas tiradas independientes solo entre las no elegidas
+  for (let ronda = 2; ronda <= 6 && elegidas.length < nEst; ronda++){
     let extra = tiendas.filter(t => !elegidas.includes(t) && Math.random()*100 < t.giro.atr);
     for (let i = 0; i < nEst - elegidas.length && extra.length; i++){
       const idx = Math.floor(Math.random()*extra.length);
       elegidas.push(extra.splice(idx, 1)[0]);
+    }
+  }
+  // garantía: el modelo no contempla 0 visitas (tabla de N empieza en 1)
+  // → llenar lo que falte con sorteo ponderado por atracción entre las no elegidas
+  if (elegidas.length < nEst){
+    while (elegidas.length < nEst){
+      const restantes = tiendas.filter(t => !elegidas.includes(t));
+      if (!restantes.length) break;
+      const total = restantes.reduce((a,t) => a + t.giro.atr, 0);
+      let r = Math.random() * Math.max(total, 1);
+      let elegida = restantes[restantes.length-1];
+      for (const t of restantes){ r -= t.giro.atr; if (r <= 0){ elegida = t; break; } }
+      elegidas.push(elegida);
     }
   }
   // orden aleatorio
@@ -902,7 +915,13 @@ function step(p, dt){
     if (isla && Math.random() < isla.atraccion/100 * dt * 0.35){
       p.islasVisitadas[isla.tipo+isla.nombre] = true;
       p.detente = 'isla';
-      p.reanudar = simTime + isla.pausa[0] + Math.random()*(isla.pausa[1]-isla.pausa[0]);
+      // la isla cuenta como industria: permanencia según su giro asignado
+      const giIsla = isla.giro;
+      if (giIsla){
+        p.reanudar = simTime + (giIsla.r[0] + Math.random()*(giIsla.r[1]-giIsla.r[0]))*60;
+      } else {
+        p.reanudar = simTime + isla.pausa[0] + Math.random()*(isla.pausa[1]-isla.pausa[0]);
+      }
       // pararse pegado a la esquina del puesto
       const lado = (p.x < isla.x) ? -1 : 1;
       p.x = isla.x + lado*44; p.y = isla.y + 29;
