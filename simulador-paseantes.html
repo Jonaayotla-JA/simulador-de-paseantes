@@ -933,22 +933,25 @@ function step(p, dt){
     }
   }
   else if (p.state === 'exiting'){
-    // salida más apurada (×2.5); si la ruta quedó vacía, se regenera (nunca NAN)
+    // salida más apurada (×2.5): recorre TODA la ruta hasta el acceso; nunca antes
     if (!p.ruta || p.ruta.length === 0){
-      if (!p.exitAcceso){ p.salio = true; estado.salieron++; pulso(p.x, p.y); return; }
+      if (!p.exitAcceso){ p.salio = true; estado.salieron++; return; }
       p.ruta = pathHacia(p, {x: p.exitAcceso.x, y: p.exitAcceso.y});
-      if (!p.ruta.length){ p.salio = true; estado.salieron++; pulso(p.x, p.y); return; }
+      if (!p.ruta.length){ p.salio = true; estado.salieron++; pulso(p.exitAcceso.x, p.exitAcceso.y); return; }
     }
-    const tgt = p.ruta[0];
-    const dx = tgt.x-p.x, dy = tgt.y-p.y;
-    const d = Math.hypot(dx,dy);
-    const dist = p.speed*2.5*dt;
-    if (d <= dist){
+    let dist = p.speed*2.5*dt;
+    while (dist > 0 && p.ruta.length){
+      const tgt = p.ruta[0];
+      const dx = tgt.x-p.x, dy = tgt.y-p.y;
+      const d = Math.hypot(dx,dy);
+      if (d <= dist){ p.x = tgt.x; p.y = tgt.y; p.ruta.shift(); dist -= d; }
+      else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
+    }
+    if (p.ruta.length === 0){
       p.salio = true; estado.salieron++;
-      pulso(p.x, p.y);
       if (p.exitAcceso) estado.salidasPorAcceso[p.exitAcceso.nombre] = (estado.salidasPorAcceso[p.exitAcceso.nombre]||0) + 1;
+      pulso(p.exitAcceso.x, p.exitAcceso.y);   // el pulso SIEMPRE en el acceso real
     }
-    else { p.x += dx/d*dist; p.y += dy/d*dist; }
   }
 
   // conteo por zona de detección
