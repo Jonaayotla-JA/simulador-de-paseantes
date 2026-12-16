@@ -279,10 +279,10 @@ const NEST_PERFIL = {
 // ================= Islas del centro (catálogo propio, SIN antena) =================
 // atracción: prob de que una persona que pasa cerca se detenga; pausa: [min,max] s
 const ISLAS = [
-  { nombre:'🍩 Postres',    tipo:'postres',  atraccion:20, pausa:[60,180], x:420, y:270 },
-  { nombre:'🧾 Cajeros',    tipo:'cajeros',  atraccion:12, pausa:[60,120], x:545, y:270 },
-  { nombre:'🍩 Postres',    tipo:'postres',  atraccion:20, pausa:[60,180], x:420, y:370 },
-  { nombre:'🧾 Cajeros',    tipo:'cajeros',  atraccion:12, pausa:[60,120], x:545, y:370 }
+  { nombre:'🍰 Postres',  tipo:'postres',  atraccion:20, pausa:[60,180],  x:420, y:270 },
+  { nombre:'🍦 Helados',  tipo:'helados',  atraccion:18, pausa:[60,150],  x:545, y:270 },
+  { nombre:'☕ Café',     tipo:'cafe',     atraccion:22, pausa:[90,240],  x:420, y:370 },
+  { nombre:'🥞 Crepas',   tipo:'crepas',   atraccion:16, pausa:[90,240],  x:545, y:370 }
 ];
 
 // ================= Accesos (TABLA 5): puertas mejoradas + escaleras al centro =================
@@ -658,9 +658,7 @@ function renderStatic(){
     C.fill();
     C.strokeStyle = '#b85c8a'; C.lineWidth = 2; C.stroke();
     C.fillStyle = '#7d3256'; C.font = '600 10px Cabin, Arial'; C.textAlign='center';
-    C.fillText(i.nombre, i.x, i.y-2);
-    C.font = '400 8px Cabin, Arial';
-    C.fillText(`${i.atraccion}% atracción`, i.x, i.y+10);
+    C.fillText(i.nombre, i.x, i.y+2);
   });
   // puertas y escaleras
   ACCESOS.forEach(a=>{
