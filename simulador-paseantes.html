@@ -751,13 +751,15 @@ function draw(){
   ctx.drawImage(offC, 0, 0, offC.width, offC.height, 0, 0, CV.width, CV.height);
   ctx.restore();
   // dinámico 1: contadores de tiendas y gente adentro
+  // ATRACCIÓN es independiente de la antena: la gente entra igual con antena apagada
   tiendas.forEach(t=>{
-    if (!t.activada) return;
-    ctx.fillStyle = PAL.antenaTxt;
-    ctx.font = '700 13px Roboto, Arial'; ctx.textAlign='center';
-    ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+22);
+    if (t.activada){
+      ctx.fillStyle = PAL.antenaTxt;
+      ctx.font = '700 13px Roboto, Arial'; ctx.textAlign='center';
+      ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+22);
+    }
     if (t.dentro>0){
-      // cabezas visibles dentro del local (hastita 6)
+      // cabezas visibles dentro del local (hastita 6) — con antena on u off
       const visibles = Math.min(t.dentro, 6);
       for (let i2=0;i2<visibles;i2++){
         const cx = t.x + 14 + i2*11, cy = t.y + t.h - 12;
@@ -766,7 +768,7 @@ function draw(){
         ctx.fill();
       }
       ctx.font = '500 9px Roboto, Arial';
-      ctx.fillStyle = PAL.antenaTxt;
+      ctx.fillStyle = t.activada ? PAL.antenaTxt : PAL.tiendaTxt;
       ctx.fillText('👥 '+t.dentro, t.x+t.w/2, t.y+t.h-2);
     }
   });
