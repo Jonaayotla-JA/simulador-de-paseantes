@@ -192,6 +192,8 @@ function fitCanvas(){
   CV.style.height = (cssW * H / W) + 'px';
   CV.width = W * dpr; CV.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cacheDpr = dpr;
+  renderStatic();
 }
 function palette(){
   const cs = getComputedStyle(document.body);
@@ -360,7 +362,7 @@ let playing = false, velocidad = 10, simTime = 0;
 let contadores = {}; tiendas.forEach(t=>contadores[t.name]=0);
 let spawnQueue = [];
 let afluencia = 1800;
-const MAX_PERSONAS = 1500;
+const MAX_PERSONAS = 4000;
 const estado = { llegaron:0, salieron:0, porAcceso:{} };
 
 function planPrograma(){
@@ -546,101 +548,119 @@ function refreshTotales(){
 }
 function totalPases(){ return activas().reduce((a,t)=>a+contadores[t.name],0); }
 
-// ================= Dibujo =================
-function draw(){
-  PAL = palette();
-  document.getElementById('swPersona').style.background = PAL.persona;
-  ctx.fillStyle = PAL.plaza; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = PAL.pasillo;
-  ctx.fillRect(100, PASILLO_TOP, W-240, PASILLO_H);
-
-  // plaza central (solo pintado: la zona es caminable salvo las islas)
-  ctx.fillStyle = 'rgba(0,0,0,.10)';
-  ctx.fillRect(360, 235, 245, 170);
-
+// ================= Dibujo: capa estática cacheada =================
+const offC = document.createElement('canvas');
+const offCtx = offC.getContext('2d');
+let cacheDpr = 2;
+let __firma = '';
+function renderStatic(){
+  offC.width = W * cacheDpr; offC.height = H * cacheDpr;
+  offCtx.setTransform(cacheDpr, 0, 0, cacheDpr, 0, 0);
+  const C = offCtx;
+  C.fillStyle = PAL.plaza; C.fillRect(0,0,W,H);
+  C.fillStyle = PAL.pasillo;
+  C.fillRect(100, PASILLO_TOP, W-240, PASILLO_H);
+  // plaza central (solo pintado)
+  C.fillStyle = 'rgba(0,0,0,.10)';
+  C.fillRect(360, 235, 245, 170);
   // zonas de detección
   tiendas.forEach(t=>{
     if (!t.activada) return;
     const z = deteccionRect(t);
-    ctx.fillStyle = PAL.deteccion;
-    ctx.fillRect(z.x,z.y,z.w,z.h);
+    C.fillStyle = PAL.deteccion;
+    C.fillRect(z.x,z.y,z.w,z.h);
   });
-
   // islas
   ISLAS.forEach(i=>{
-    ctx.fillStyle = '#f5efe6';
-    roundRect(i.x-38, i.y-24, 76, 48, 6); ctx.fill();
-    ctx.strokeStyle = '#b85c8a'; ctx.lineWidth = 2;
-    roundRect(i.x-38, i.y-24, 76, 48, 6); ctx.stroke();
-    ctx.fillStyle = '#7d3256'; ctx.font = '600 10px Cabin, Arial'; ctx.textAlign='center';
-    ctx.fillText(i.nombre, i.x, i.y-2);
-    ctx.font = '400 8px Cabin, Arial';
-    ctx.fillText(`${i.atraccion}% atracción`, i.x, i.y+10);
+    C.fillStyle = '#f5efe6';
+    C.beginPath();
+    C.moveTo(i.x-32,i.y-24); C.arcTo(i.x+38,i.y-24,i.x+38,i.y+24,6); C.arcTo(i.x+38,i.y+24,i.x-38,i.y+24,6);
+    C.arcTo(i.x-38,i.y+24,i.x-38,i.y-24,6); C.arcTo(i.x-38,i.y-24,i.x+38,i.y-24,6); C.closePath();
+    C.fill();
+    C.strokeStyle = '#b85c8a'; C.lineWidth = 2; C.stroke();
+    C.fillStyle = '#7d3256'; C.font = '600 10px Cabin, Arial'; C.textAlign='center';
+    C.fillText(i.nombre, i.x, i.y-2);
+    C.font = '400 8px Cabin, Arial';
+    C.fillText(`${i.atraccion}% atracción`, i.x, i.y+10);
   });
-
-  // puertas: marco con doble hoja y flechas
+  // puertas y escaleras
   ACCESOS.forEach(a=>{
     if (a.tipo==='puerta'){
-      ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 3;
-      ctx.strokeRect(a.x-16, a.y-14, 32, 28);
-      ctx.fillStyle = '#c9a227';
-      ctx.fillRect(a.x-16, a.y-14, 4, 28); ctx.fillRect(a.x+12, a.y-14, 4, 28);
-      ctx.font = '700 9px Arial'; ctx.textAlign='center';
-      ctx.fillText(a.nombre==='Entrada 1'?'E1':'E2', a.x, a.y+2);
-      ctx.font='700 8px Arial'; ctx.fillStyle='#c9a227';
-      ctx.fillText('⇄', a.x-24, a.y-16);
+      C.strokeStyle = '#c9a227'; C.lineWidth = 3;
+      C.strokeRect(a.x-16, a.y-14, 32, 28);
+      C.fillStyle = '#c9a227';
+      C.fillRect(a.x-16, a.y-14, 4, 28); C.fillRect(a.x+12, a.y-14, 4, 28);
+      C.font = '700 9px Arial'; C.textAlign='center'; C.fillStyle = '#c9a227';
+      C.fillText(a.nombre==='Entrada 1'?'E1':'E2', a.x, a.y+2);
+      C.font='700 8px Arial';
+      C.fillText('⇄', a.x-24, a.y-16);
     } else {
-      ctx.fillStyle = '#7a8a99';
-      // escalera mecánica: plano inclinado con barrotes
-      ctx.beginPath();
-      ctx.moveTo(a.x-20, a.y+10); ctx.lineTo(a.x-6, a.y-10); ctx.lineTo(a.x+6, a.y-10); ctx.lineTo(a.x+20, a.y+10);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#5c6b78';
-      for (let i=0;i<5;i++){
-        ctx.fillRect(a.x-16+i*7, a.y+7-i*3.6, 5, 3);
+      C.fillStyle = '#7a8a99';
+      C.beginPath();
+      C.moveTo(a.x-20, a.y+10); C.lineTo(a.x-6, a.y-10); C.lineTo(a.x+6, a.y-10); C.lineTo(a.x+20, a.y+10);
+      C.closePath(); C.fill();
+      C.fillStyle = '#5c6b78';
+      for (let i2=0;i2<5;i2++){
+        C.fillRect(a.x-16+i2*7, a.y+7-i2*3.6, 5, 3);
       }
-      ctx.fillStyle = '#fff'; ctx.font = '700 8px Arial'; ctx.textAlign='center';
-      ctx.fillText(a.nombre==='Escalera 1'?'ESC1':'ESC2', a.x, a.y+20);
+      C.fillStyle = '#fff'; C.font = '700 8px Arial'; C.textAlign='center';
+      C.fillText(a.nombre==='Escalera 1'?'ESC1':'ESC2', a.x, a.y+20);
     }
   });
-
+  // tiles de tiendas (lo que cambia poco): activada, nombre, giro
   tiendas.forEach(t=>{
     const isA = t.activada;
-    ctx.fillStyle = isA ? PAL.antena : PAL.tienda;
-    roundRect(t.x,t.y,t.w,t.h,4); ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = isA ? 'rgba(0,0,0,.15)' : PAL.tiendaBorder;
-    roundRect(t.x+.75,t.y+.75,t.w-1.5,t.h-1.5,4); ctx.stroke();
-    ctx.fillStyle = (isA ? PAL.antenaTxt : PAL.tiendaTxt);
-    ctx.font = '600 11px Cabin, Arial'; ctx.textAlign='center';
-    ctx.fillText(t.name, t.x+t.w/2, t.y+t.h/2 - 6, t.w-10);
-    ctx.globalAlpha = isA ? .85 : .6;
-    ctx.font = '400 9px Cabin, Arial';
+    C.fillStyle = isA ? PAL.antena : PAL.tienda;
+    C.beginPath();
+    C.moveTo(t.x+4,t.y); C.arcTo(t.x+t.w,t.y,t.x+t.w,t.y+t.h,4); C.arcTo(t.x+t.w,t.y+t.h,t.x,t.y+t.h,4);
+    C.arcTo(t.x,t.y+t.h,t.x,t.y,4); C.arcTo(t.x,t.y,t.x+t.w,t.y,4); C.closePath();
+    C.fill();
+    C.lineWidth = 1.5;
+    C.strokeStyle = isA ? 'rgba(0,0,0,.15)' : PAL.tiendaBorder;
+    C.stroke();
+    C.fillStyle = (isA ? PAL.antenaTxt : PAL.tiendaTxt);
+    C.font = '600 11px Cabin, Arial'; C.textAlign='center';
+    C.fillText(t.name, t.x+t.w/2, t.y+t.h/2 - 6, t.w-10);
+    C.globalAlpha = isA ? .85 : .6;
+    C.font = '400 9px Cabin, Arial';
     let g = t.giro.nombre; if (g.length>18) g = g.slice(0,17)+'…';
-    ctx.fillText(g, t.x+t.w/2, t.y+t.h/2 + 6, t.w-8);
-    ctx.globalAlpha = 1;
-    if (isA){
-      ctx.font = '700 13px Roboto, Arial';
-      ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+22);
-    }
+    C.fillText(g, t.x+t.w/2, t.y+t.h/2 + 6, t.w-8);
+    C.globalAlpha = 1;
+  });
+}
+function draw(){
+  PAL = palette();
+  document.getElementById('swPersona').style.background = PAL.persona;
+  // si cambió alguna antena o giro, regenerar el cache
+  const firma = tiendas.map(t => (t.activada ? 1 : 0) + t.giro.nombre).join('|') + '#' + bancas.length;
+  if (firma !== __firma){ __firma = firma; renderStatic(); }
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,CV.width,CV.height);
+  ctx.drawImage(offC, 0, 0, offC.width, offC.height, 0, 0, CV.width, CV.height);
+  ctx.restore();
+  // dinámico 1: contadores de tiendas y gente adentro
+  tiendas.forEach(t=>{
+    if (!t.activada) return;
+    ctx.fillStyle = PAL.antenaTxt;
+    ctx.font = '700 13px Roboto, Arial'; ctx.textAlign='center';
+    ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+22);
     if (t.dentro>0){
       ctx.font = '500 9px Roboto, Arial';
-      ctx.fillStyle = isA ? PAL.antenaTxt : PAL.tiendaTxt;
       ctx.fillText('👥 '+t.dentro, t.x+t.w/2, t.y+t.h-6);
     }
   });
-
+  // dinámico 2: banca con ocupación
   bancas.forEach(b=>{
     ctx.fillStyle = '#8a6f4d';
     roundRect(b.x-16, b.y-5, 32, 8, 3); ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,.18)';
     ctx.fillRect(b.x-16, b.y-9, 32, 3);
-    // ocupación (cupo 4)
     ctx.fillStyle = b.ocupantes > 0 ? '#5d4a33' : PAL.tiendaTxt;
     ctx.font = '600 8px Roboto, Arial'; ctx.textAlign = 'center';
     ctx.fillText(b.ocupantes + '/4', b.x, b.y-12);
   });
-
+  // dinámico 3: personas
   personas.forEach(p=>{
     if (p.state === 'inStore') return;
     const sentada = p.detente === 'banca';
@@ -651,7 +671,6 @@ function draw(){
     ctx.lineWidth = (sentada||parada) ? 3 : 1.5; ctx.stroke();
   });
 }
-
 function roundRect(x,y,w,h,r){
   ctx.beginPath();
   ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
@@ -666,20 +685,22 @@ function loop(ts){
   if (!playing){ lastTs = null; draw(); return; }
   if (lastTs === null) lastTs = ts;
   let dt = ((ts - lastTs)/1000) * ESCALA_X1 * velocidad;
-  if (dt > 1) dt = 1;
   lastTs = ts;
-  simTime += dt;
-
-  while (spawnQueue.length && spawnQueue[0] <= simTime){
-    if (personas.length >= MAX_PERSONAS) break;
-    spawnQueue.shift();
-    personas.push(crearPersona());
-  }
-  if (spawnQueue.length === 0) planPrograma();
-
-  personas.forEach(p => step(p, dt));
-  for (let i=personas.length-1;i>=0;i--){
-    if (personas[i].salio){ estado.salieron++; personas.splice(i,1); }
+  // sub-pasos de a lo sumo 0.5 s sim: física estable a cualquier velocidad
+  while (dt > 0){
+    const sub = Math.min(dt, 0.5);
+    simTime += sub;
+    dt -= sub;
+    while (spawnQueue.length && spawnQueue[0] <= simTime){
+      if (personas.length >= MAX_PERSONAS) break;
+      spawnQueue.shift();
+      personas.push(crearPersona());
+    }
+    if (spawnQueue.length === 0) planPrograma();
+    personas.forEach(p => step(p, sub));
+    for (let i=personas.length-1;i>=0;i--){
+      if (personas[i].salio){ estado.salieron++; personas.splice(i,1); }
+    }
   }
 
   const mm = Math.floor((simTime%3600)/60), ss = Math.floor(simTime%60);
@@ -847,6 +868,7 @@ CV.addEventListener('mousemove', e=>{
     }
   }
   dragMoved = true;
+  renderStatic();
   e.preventDefault();
 });
 window.addEventListener('mouseup', ()=>{ dragSel = null; });
@@ -865,6 +887,7 @@ CV.addEventListener('click', e=>{
     // liberar sentados
     personas.forEach(p => { if (p.detenteBanca === b){ p.detenteBanca = null; p.detente = null; p.reanudar = 0; } });
     bancas.splice(bi, 1);
+    renderStatic();
     return;
   }
   if (modoBanca){
@@ -872,6 +895,7 @@ CV.addEventListener('click', e=>{
     let mejor = tiendas[0], dd = 1e9;
     tiendas.forEach(t => { const d = Math.hypot(t.x+t.w/2-x, t.y+t.h/2-y); if (d < dd){ dd = d; mejor = t; } });
     bancas.push({ x, y, tienda: mejor, ocupantes: 0 });
+    renderStatic();
     return;
   }
   const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h);
@@ -889,13 +913,13 @@ document.getElementById('mSelect').addEventListener('change', e=>{
   if (!tiendaModal) return;
   tiendaModal.giro = GIROS[+e.target.value];
   document.getElementById('mGiro').textContent = 'Giro actual: ' + tiendaModal.giro.nombre;
-  armarContadores(); draw();
+  armarContadores(); renderStatic(); draw();
 });
 document.getElementById('mToggleAntena').addEventListener('click', ()=>{
   if (!tiendaModal) return;
   tiendaModal.activada = !tiendaModal.activada;
   document.getElementById('mToggleAntena').textContent = tiendaModal.activada ? '🔴 Apagar antena' : '🟢 Activar antena';
-  armarContadores(); draw();
+  armarContadores(); renderStatic(); draw();
 });
 modal.addEventListener('click', e=>{ if (e.target===modal) modal.classList.remove('open'); });
 
@@ -924,7 +948,7 @@ document.getElementById('btnTema').addEventListener('click', ()=>{
   const oscuro = root.getAttribute('data-theme') === 'dark';
   root.setAttribute('data-theme', oscuro ? 'light' : 'dark');
   document.getElementById('btnTema').textContent = oscuro ? '🌙 Modo oscuro' : '☀️ Modo claro';
-  draw();
+  PAL = palette(); renderStatic(); draw();
 });
 window.addEventListener('resize', fitCanvas);
 
