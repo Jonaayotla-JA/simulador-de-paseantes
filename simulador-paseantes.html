@@ -1024,7 +1024,8 @@ function step(p, dt){
       }
       return;
     }
-    const b = bancas.find(b => b.ocupantes < 4 && b.tienda.activada && Math.abs(b.x-p.x) < 20 && Math.abs(b.y-p.y) < 30);
+    // la banca es un lugar de descanso: se usa con antena on u off (si hay antena, el pase igual cuenta)
+    const b = bancas.find(b => b.ocupantes < 4 && Math.abs(b.x-p.x) < 20 && Math.abs(b.y-p.y) < 30);
     if (b && Math.random() < 0.30){
       p.detente = 'banca';
       p.detenteBanca = b;
