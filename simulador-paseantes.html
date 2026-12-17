@@ -374,7 +374,7 @@ function segCruzaIsla(ax, ay, bx, by, i){
   if (Math.abs(ax-bx) < 2 && Math.abs(ay-by) < 2) return false;
   for (let t=0; t<=1.001; t+=0.08){
     const x = ax + (bx-ax)*t, y = ay + (by-ay)*t;
-    if (Math.abs(x-i.x) < 39 && Math.abs(y-i.y) < 23) return true;
+    if (Math.abs(x-i.x) < 41 && Math.abs(y-i.y) < 25) return true;
   }
   return false;
 }
@@ -391,9 +391,10 @@ function suavizarRuta(raw, x0, y0){
         const r = islaRect(isla);
         const margX = 16 + Math.random()*16, margY = 13 + Math.random()*11;
         if (Math.abs(a.y - b.y) < 2 && Math.abs(a.x - b.x) >= 2){
-          // segmento horizontal: insertar rodeo por arriba o por abajo
+          // segmento horizontal: rodeo por arriba/abajo, gates por el LADO de entrada
           const yy = (a.y < isla.y) ? r.y1 - margY : r.y2 + margY;
-          if (b.x > a.x){
+          const entraIzq = a.x < b.x;
+          if (entraIzq){
             pts.splice(k, 0, {x: r.x1-margX, y: a.y}, {x: r.x1-margX, y: yy}, {x: r.x2+margX, y: yy}, {x: b.x, y: yy});
           } else {
             pts.splice(k, 0, {x: r.x2+margX, y: a.y}, {x: r.x2+margX, y: yy}, {x: r.x1-margX, y: yy}, {x: b.x, y: yy});
@@ -416,7 +417,7 @@ function suavizarRuta(raw, x0, y0){
   }
   return pts.slice(1);
 }
-function expulsarDeIslas(p){
+function expulsarDeIslas(p, limpiarRuta){
   for (const i of ISLAS){
     const dxI = p.x - i.x, dyI = p.y - i.y;
     if (Math.abs(dxI) < 41 && Math.abs(dyI) < 25){
@@ -426,7 +427,8 @@ function expulsarDeIslas(p){
       } else {
         p.y = i.y + (dyI >= 0 ? 1 : -1) * 27;
       }
-      p.ruta = [];   // re-planificar desde el borde (no queda oscilando)
+      // en paseo se re-planifica; en ida a tienda la ruta sigue siendo válida (se desplazó 2px)
+      if (limpiarRuta) p.ruta = [];
     }
   }
 }
@@ -1046,7 +1048,7 @@ function step(p, dt){
       else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
     }
     // guardaría: nunca quedar parados encima de una isla (salida por el borde más cercano)
-    expulsarDeIslas(p);
+    expulsarDeIslas(p, true);
     // vueltas por distancia recorrida (1 vuelta = perímetro histórico)
     p.traveled += (p.speed*dt);
     p.lapsDone = Math.floor(p.traveled / LAP_DIST);
@@ -1076,15 +1078,17 @@ function step(p, dt){
       if (d <= dist){ p.x = tgt.x; p.y = tgt.y; p.ruta.shift(); dist -= d; }
       else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
     }
-    expulsarDeIslas(p);
-    if (p.ruta.length === 0 && Math.hypot(p.target.x-p.x, p.target.y-p.y) < p.r*2){
+    expulsarDeIslas(p, false);
+    if (p.ruta.length === 0){
       const t = p.dests[p.destIdx];
+      // si está en el frente (o el route se agotó pegado al frente), entra
       t.entradas++; t.dentro++;
       p.state = 'inStore';
       const g = t.giro;
       p.wakeAt = simTime + (g.r[0] + Math.random()*(g.r[1]-g.r[0]))*60;
       p.destActual = t;
       refreshKpi(t);
+      p.x = p.target.x; p.y = p.target.y;
     }
   }
   else if (p.state === 'exiting'){
