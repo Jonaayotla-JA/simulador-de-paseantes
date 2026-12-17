@@ -521,16 +521,18 @@ function planRutaLibre(p){
         return Math.min(px,tx) <= r.x2 && Math.max(px,tx) >= r.x1 && py >= r.y1-30 && py <= r.y2+30;
       }) || ISLAS[0];
       const r = islaRect(isla);
-      const yy = (py < isla.y) ? r.y1 - 18 : r.y2 + 18;
-      pts.push({x: r.x1 - 16, y: py});
-      pts.push({x: r.x1 - 16, y: yy});
-      pts.push({x: r.x2 + 16, y: yy});
-      if (yy === ty || segmentoLibre(r.x2+16, yy, tx, ty)){
+      const margX = 14 + Math.random()*18, margY = 12 + Math.random()*12;   // rodeo propio de cada persona
+      const yy = (py < isla.y) ? r.y1 - margY : r.y2 + margY;
+      const xL = r.x1 - margX, xR = r.x2 + margX;
+      pts.push({x: xL, y: py});
+      pts.push({x: xL, y: yy});
+      pts.push({x: xR, y: yy});
+      if (yy === ty || segmentoLibre(xR, yy, tx, ty)){
         pts.push({x: tx, y: ty});
         py = ty; px = tx;
       } else {
-        pts.push({x: r.x2 + 16, y: py});
-        px = r.x2 + 16; py = py;
+        pts.push({x: xR, y: py});
+        px = xR; py = py;
       }
     } else {
       pts.push({x:tx, y:py});
@@ -542,7 +544,7 @@ function planRutaLibre(p){
         // tramo vertical bloqueado por una isla: rodear por el lateral de la isla
         const isla = ISLAS.find(i => tx > i.x-44 && tx < i.x+44 && Math.min(py,ty) < i.y+28 && Math.max(py,ty) > i.y-28) || ISLAS[0];
         const lado = (tx < isla.x) ? -1 : 1;
-        const sx = isla.x + lado*54;
+        const sx = isla.x + lado*(48 + Math.random()*22);   // columna propia por persona
         pts.push({x: sx, y: py});
         pts.push({x: sx, y: ty});
         pts.push({x: tx, y: ty});
@@ -564,8 +566,10 @@ function pathHacia(p, to){
       return Math.min(px,to.x) <= r.x2 && Math.max(px,to.x) >= r.x1 && py >= r.y1-20 && py <= r.y2+20;
     }) || ISLAS[0];
     const r = islaRect(isla);
-    const yy = (py < isla.y) ? r.y1 - 18 : r.y2 + 18;
-    pts.push({x: r.x1-16, y: py}, {x: r.x1-16, y: yy}, {x: r.x2+16, y: yy}, {x: to.x, y: yy});
+    const margX = 14 + Math.random()*18, margY = 12 + Math.random()*12;
+    const yy = (py < isla.y) ? r.y1 - margY : r.y2 + margY;
+    const xL = r.x1 - margX, xR = r.x2 + margX;
+    pts.push({x: xL, y: py}, {x: xL, y: yy}, {x: xR, y: yy}, {x: to.x, y: yy});
     px = to.x; py = yy;
   } else {
     pts.push({x: to.x, y: py});
@@ -575,7 +579,7 @@ function pathHacia(p, to){
     // vertical bloqueada: rodear por el lateral de la isla
     const isla = ISLAS.find(i => to.x > i.x-44 && to.x < i.x+44 && Math.min(py,to.y) < i.y+28 && Math.max(py,to.y) > i.y-28) || ISLAS[0];
     const lado = (to.x < isla.x) ? -1 : 1;
-    const sx = isla.x + lado*54;
+    const sx = isla.x + lado*(48 + Math.random()*22);
     pts.push({x: sx, y: py}, {x: sx, y: to.y}, {x: to.x, y: to.y});
   } else {
     pts.push({x: to.x, y: to.y});
@@ -995,7 +999,8 @@ function step(p, dt){
       // completó el plan completo (visitas + vueltas): sale por su acceso
       p.state = 'exiting';
       p.exitAcceso = elegirAcceso();
-      p.ruta = pathHacia(p, { x: p.exitAcceso.x, y: p.exitAcceso.y });
+      // punto de llegada con dispersión propia (+-14 px) para no formar columna única
+      p.ruta = pathHacia(p, { x: p.exitAcceso.x + (Math.random()-0.5)*28, y: p.exitAcceso.y + (Math.random()-0.5)*28 });
     }
   }
   else if (p.state === 'toStore'){
