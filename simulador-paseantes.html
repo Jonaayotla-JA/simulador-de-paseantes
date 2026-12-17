@@ -369,6 +369,67 @@ const bancas = tiendas.map((t,i)=>{
 // ================= Zona caminable + obstáculos (islas) =================
 const ZONA = { x1:105, y1:140, x2:855, y2:490 };
 function islaRect(i){ return { x1:i.x-42, y1:i.y-26, x2:i.x+42, y2:i.y+26 }; }
+function segCruzaIsla(ax, ay, bx, by, i){
+  // muestreo del segmento: algún punto dentro del footprint de la isla
+  if (Math.abs(ax-bx) < 2 && Math.abs(ay-by) < 2) return false;
+  for (let t=0; t<=1.001; t+=0.08){
+    const x = ax + (bx-ax)*t, y = ay + (by-ay)*t;
+    if (Math.abs(x-i.x) < 39 && Math.abs(y-i.y) < 23) return true;
+  }
+  return false;
+}
+// valida cada segmento de la ruta e inserta rodeos donde cruza una isla
+function suavizarRuta(raw, x0, y0){
+  let pts = [{x:x0, y:y0}, ...raw];
+  for (let iter=0; iter<10; iter++){
+    let limpio = true;
+    for (let k=1; k<pts.length; k++){
+      const a = pts[k-1], b = pts[k];
+      const isla = ISLAS.find(i => segCruzaIsla(a.x, a.y, b.x, b.y, i));
+      if (isla){
+        limpio = false;
+        const r = islaRect(isla);
+        const margX = 16 + Math.random()*16, margY = 13 + Math.random()*11;
+        if (Math.abs(a.y - b.y) < 2 && Math.abs(a.x - b.x) >= 2){
+          // segmento horizontal: insertar rodeo por arriba o por abajo
+          const yy = (a.y < isla.y) ? r.y1 - margY : r.y2 + margY;
+          if (b.x > a.x){
+            pts.splice(k, 0, {x: r.x1-margX, y: a.y}, {x: r.x1-margX, y: yy}, {x: r.x2+margX, y: yy}, {x: b.x, y: yy});
+          } else {
+            pts.splice(k, 0, {x: r.x2+margX, y: a.y}, {x: r.x2+margX, y: yy}, {x: r.x1-margX, y: yy}, {x: b.x, y: yy});
+          }
+          k += 3;
+        } else if (Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) >= 2){
+          // segmento vertical: insertar rodeo por el lateral
+          const sx = (a.x < isla.x) ? r.x1 - margX : r.x2 + margX;
+          pts.splice(k, 0, {x: sx, y: a.y}, {x: sx, y: b.y}, {x: b.x, y: b.y});
+          k += 2;
+        } else {
+          // diagonal (casi nunca): sustituir por L con rodeo
+          const sx = (a.x < isla.x) ? r.x1 - margX : r.x2 + margX;
+          pts.splice(k, 1, {x: sx, y: a.y}, {x: sx, y: b.y}, {x: b.x, y: b.y});
+          k += 2;
+        }
+      }
+    }
+    if (limpio) break;
+  }
+  return pts.slice(1);
+}
+function expulsarDeIslas(p){
+  for (const i of ISLAS){
+    const dxI = p.x - i.x, dyI = p.y - i.y;
+    if (Math.abs(dxI) < 41 && Math.abs(dyI) < 25){
+      const ex = 41 - Math.abs(dxI), ey = 25 - Math.abs(dyI);
+      if (ex < ey){
+        p.x = i.x + (dxI >= 0 ? 1 : -1) * 43;
+      } else {
+        p.y = i.y + (dyI >= 0 ? 1 : -1) * 27;
+      }
+      p.ruta = [];   // re-planificar desde el borde (no queda oscilando)
+    }
+  }
+}
 function segmentoLibre(x1,y1,x2,y2){
   // el segmento no debe atravesar ninguna isla
   const minAx = Math.min(x1,x2), maxAx = Math.max(x1,x2);
@@ -552,7 +613,7 @@ function planRutaLibre(p){
       }
     }
   }
-  p.ruta = pts;
+  p.ruta = suavizarRuta(pts, p.x, p.y);
 }
 
 // ruta con rodeos de islas desde la posición actual hacia un punto
@@ -584,7 +645,7 @@ function pathHacia(p, to){
   } else {
     pts.push({x: to.x, y: to.y});
   }
-  return pts;
+  return suavizarRuta(pts, p.x, p.y);
 }
 
 function crearPersona(perfilForzado){
@@ -953,9 +1014,14 @@ function step(p, dt){
       } else {
         p.reanudar = simTime + isla.pausa[0] + Math.random()*(isla.pausa[1]-isla.pausa[0]);
       }
-      // pararse pegado a la esquina del puesto
+      // pararse pegado a la esquina del puesto, del lado por el que llegó (sin cruzar)
       const lado = (p.x < isla.x) ? -1 : 1;
-      p.x = isla.x + lado*44; p.y = isla.y + 29;
+      const vert = (p.y < isla.y) ? -1 : 1;
+      if (Math.abs(p.x - isla.x) > Math.abs(p.y - isla.y)){
+        p.x = isla.x + lado*44; p.y = isla.y + vert*29;
+      } else {
+        p.y = isla.y + vert*29;
+      }
       return;
     }
     const b = bancas.find(b => b.ocupantes < 4 && b.tienda.activada && Math.abs(b.x-p.x) < 20 && Math.abs(b.y-p.y) < 30);
@@ -978,13 +1044,8 @@ function step(p, dt){
       if (d <= dist){ p.x=tgt.x; p.y=tgt.y; p.ruta.shift(); dist-=d; }
       else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
     }
-    // guardaría: nunca quedar parados encima de una isla
-    for (const i of ISLAS){
-      if (p.x > i.x-40 && p.x < i.x+40 && p.y > i.y-24 && p.y < i.y+24){
-        p.y = (p.y < i.y) ? i.y-26 : i.y+26;
-        p.ruta = [];  // re-planificar desde el borde, así no queda trabada oscilando
-      }
-    }
+    // guardaría: nunca quedar parados encima de una isla (salida por el borde más cercano)
+    expulsarDeIslas(p);
     // vueltas por distancia recorrida (1 vuelta = perímetro histórico)
     p.traveled += (p.speed*dt);
     p.lapsDone = Math.floor(p.traveled / LAP_DIST);
@@ -1014,6 +1075,7 @@ function step(p, dt){
       if (d <= dist){ p.x = tgt.x; p.y = tgt.y; p.ruta.shift(); dist -= d; }
       else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
     }
+    expulsarDeIslas(p);
     if (p.ruta.length === 0 && Math.hypot(p.target.x-p.x, p.target.y-p.y) < p.r*2){
       const t = p.dests[p.destIdx];
       t.entradas++; t.dentro++;
