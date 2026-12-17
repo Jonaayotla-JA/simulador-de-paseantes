@@ -483,21 +483,36 @@ function planPrograma(){
 }
 
 function planRutaLibre(p){
-  // tramo libre: caminos en L recorriendo la zona caminable rodeando las islas
-  const n = 2 + Math.floor(Math.random()*2);
+  // tramo libre: paseo organicó (no circuito): mezcla de frentes, cruce del centro
+  // y micro-desvios; ocasionalmente una vuelta completa por el perímetro (habitual)
+  const n = 2 + Math.floor(Math.random()*3);
   const pts = [];
   let px = p.x, py = p.y;
-  // bandas frente a tiendas (donde los paseantes cruzan las zonas de detección)
+  // personas con estilo propio: banda preferida + ganas de perimetral
+  if (p.estilo === undefined){
+    p.estilo = {
+      prefBanda: Math.random() < 0.5 ? 0 : 1,   // banda habitual (0=arriba, 1=abajo)
+      perimetral: Math.random() < 0.18,                                 // da vueltas completas
+      cruzarCentro: Math.random() < 0.35                                // suele cruzar por el medio
+    };
+  }
   const bandaTop = [ZONA.y1, PASILLO_TOP+22], bandaBottom = [H-PASILLO_TOP-22, ZONA.y2];
   for (let i=0;i<n;i++){
-    const tx = ZONA.x1 + 40 + Math.random()*(ZONA.x2-ZONA.x1-80);
-    // 95%: caminar pegado a un frente de tienda (banda superior o inferior)
-    if (Math.random() < 0.95){
-      const b = Math.random() < 0.5 ? bandaTop : bandaBottom;
+    let tx = ZONA.x1 + 40 + Math.random()*(ZONA.x2-ZONA.x1-80) +
+      (p.estilo.cruzarCentro && Math.random() < 0.25 ? (Math.random()<0.5 ? 60 : -60) : 0);
+    // elección de banda: preferencia propia + variación (no siempre la misma fila)
+    const enBanda = p.estilo.perimetral ? Math.random() < 0.5 : Math.random() < 0.75;
+    if (enBanda){
+      const usaPref = Math.random() < 0.55;
+      const b = usaPref ? (p.estilo.prefBanda === 0 ? bandaTop : bandaBottom)
+        : (Math.random() < 0.5 ? bandaTop : bandaBottom);
       var ty = b[0] + Math.random()*(b[1]-b[0]);
     } else {
-      var ty = ZONA.y1 + 20 + Math.random()*(ZONA.y2-ZONA.y1-40);
+      // atravesar el interior (cruza sobre el medio, rodeando islas)
+      var ty = ZONA.y1 + 40 + Math.random()*(ZONA.y2-ZONA.y1-80);
     }
+    tx += (Math.random()-0.5)*36;   // deriva horizontal => nada de rectas perfectas
+    tx = Math.max(ZONA.x1+22, Math.min(ZONA.x2-22, tx));
     // horizontal luego vertical; si un tramo pasa por una isla, se rodea por el borde de la isla
     if (!segmentoLibre(px,py,tx,py)){
       // ¿qué isla estorba? rodear por arriba o abajo de ESA isla
