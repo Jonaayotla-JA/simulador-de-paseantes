@@ -144,6 +144,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <button id="btnReiniciar" class="btn-secondary">↺ Reiniciar</button>
   <button id="btnBanca" class="btn-secondary">🪑➕ Bancas</button>
   <button id="btnAudit" class="btn-secondary">🔍 Auditar visita</button>
+  <button id="btnTodas" class="btn-secondary">⚡ Todas las antenas</button>
   <div class="ctl">
     <label>Velocidad:</label>
     <input type="range" id="velSlider" min="1" max="20" value="10">
@@ -279,6 +280,12 @@ const VUELTAS_PERFIL = {
   'compra rápida':      [[1,85],[2,15]],
   'convencional':       [[1,60],[2,35],[3,5]],
   'estadía prolongada': [[1,25],[2,50],[3,25]]
+};
+// Tope de paradas en islas por perfil (Mat 2026)
+const ISLAS_CAPS = {
+  'compra rápida':      [[0,70],[1,30]],
+  'convencional':       [[0,50],[1,30],[2,20]],
+  'estadía prolongada': [[0,40],[1,30],[2,30]]
 };
 // Imagen 2: nº de establecimientos por perfil
 const NEST_PERFIL = {
@@ -573,6 +580,7 @@ function crearPersona(perfilForzado){
     tipo: perfil.nombre,
     dests, destIdx: 0,
     triggers,
+    islasN: rollTabla(ISLAS_CAPS[perfil.nombre]),
     vueltasTot,
     vueltasRest: vueltasTot,
     traveled: 0,
@@ -911,14 +919,18 @@ function step(p, dt){
 
   if (p.state === 'walking'){
     // atracción de islas + bancas al pasar cerca
-    const isla = ISLAS.find(i => Math.abs(i.x-p.x) < 58 && Math.abs(i.y-p.y) < 66 && !p.islasVisitadas[i.tipo+i.nombre]);
+    const islaYa = Object.keys(p.islasVisitadas).length;
+    const isla = islaYa < p.islasN
+      ? ISLAS.find(i => Math.abs(i.x-p.x) < 58 && Math.abs(i.y-p.y) < 66 && !p.islasVisitadas[i.tipo+i.nombre])
+      : null;
     if (isla && Math.random() < isla.atraccion/100 * dt * 0.35){
       p.islasVisitadas[isla.tipo+isla.nombre] = true;
       p.detente = 'isla';
-      // la isla cuenta como industria: permanencia según su giro asignado
+      // permanencia LIVIANA: 25-50% del rango de la industria, tope 3-20 min
       const giIsla = isla.giro;
       if (giIsla){
-        p.reanudar = simTime + (giIsla.r[0] + Math.random()*(giIsla.r[1]-giIsla.r[0]))*60;
+        const secs = (giIsla.r[0] + Math.random()*(giIsla.r[1]-giIsla.r[0])) * (0.25 + Math.random()*0.25) * 60;
+        p.reanudar = simTime + Math.min(Math.max(secs, 180), 1200);
       } else {
         p.reanudar = simTime + isla.pausa[0] + Math.random()*(isla.pausa[1]-isla.pausa[0]);
       }
@@ -1211,6 +1223,13 @@ document.getElementById('btnBanca').addEventListener('click', function(){
   modoBanca = !modoBanca;
   this.style.background = modoBanca ? 'var(--getinGreen)' : 'var(--containerBackground)';
   this.style.color = modoBanca ? '#fff' : 'var(--fontColor)';
+});
+document.getElementById('btnTodas').addEventListener('click', ()=>{
+  // si hay alguna tienda o isla con antena apagada → las prende todas; si no, apaga todas
+  const todasOn = tiendas.every(t=>t.activada) && ISLAS.every(i=>i.antena);
+  tiendas.forEach(t => t.activada = !todasOn);
+  ISLAS.forEach(i => i.antena = !todasOn);
+  armarContadores(); draw();
 });
 document.getElementById('btnTema').addEventListener('click', ()=>{
   const root = document.documentElement;
