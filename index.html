@@ -490,6 +490,11 @@ function rollTabla(tabla){
 }
 // selección de establecimientos: ronda(s) de atracción independiente por tienda
 const CATALOGO_ATR_TOTAL = GIROS.reduce((a,g) => a + g.atr, 0);
+// nivelación de paseantes: las tiendas laterales (zona vertical angosta) juntan menos
+// cruces por defecto; este peso las compensa para que paseantes ≈ iguales en los 12 frentes
+let EQ_LATERAL = 2.5;
+// calibrador único de conversión (mismo para todas las tiendas; no altera proporciones)
+let ATR_CAL = 1.39;  // calibrado: real/atr = 1.296 en 4,300 llegadas -> 1.39/1.296 ≈ 1   // calibrado (4,300 llegadas, mediana 0.56)    // calibrado con 4,300 llegadas: compensa re-cruces de paseante   // calibrado: compensa los cruces que no pueden convertir
 function elegirDestinos(perfil, nEst){
   // VARIANTE C (junta, dic 2026): cada destino tira su INDUSTRIA con P = atr/Σatr
   // (independiente, con reemplazo) → la cuota de visitas de cada industria refleja
@@ -558,9 +563,29 @@ function planRutaLibre(p){
     };
   }
   const bandaTop = [ZONA.y1, PASILLO_TOP+22], bandaBottom = [H-PASILLO_TOP-22, ZONA.y2];
+  // paseo uniforme por tienda (el tránsito peatonal es común a todos los frentes:
+  // así entradas/paseantes ≈ atr% de la industria, métrica GetIn). Nivelación:
+  // las 2 tiendas laterales tienen zona vertical angosta, compensan con peso EQ_LATERAL
+  const totalPaseo = tiendas.length - 2 + 2*EQ_LATERAL;
   for (let i=0;i<n;i++){
-    let tx = ZONA.x1 + 40 + Math.random()*(ZONA.x2-ZONA.x1-80) +
-      (p.estilo.cruzarCentro && Math.random() < 0.25 ? (Math.random()<0.5 ? 60 : -60) : 0);
+    // 85% de los tramos: pasar frente a una tienda (uniforme + nivelación lateral)
+    let tx;
+    let ancla = null;
+    if (Math.random() < 0.85){
+      let r = Math.random() * totalPaseo;
+      for (let si = 0; si < tiendas.length; si++){
+        const w = (si >= 10) ? EQ_LATERAL : 1;      // 10 y 11 = Moda Urban y Belleza Total
+        r -= w;
+        if (r <= 0){ ancla = tiendas[si]; break; }
+      }
+      if (ancla){
+        const z = deteccionRect(ancla);
+        tx = z.x + Math.random()*z.w;
+      }
+    } else {
+      // sin ancla: punto al azar en la zona caminable
+      tx = ZONA.x1 + 40 + Math.random()*(ZONA.x2-ZONA.x1-80);
+    }
     // elección de banda: preferencia propia + variación (no siempre la misma fila)
     const enBanda = p.estilo.perimetral ? Math.random() < 0.5 : Math.random() < 0.75;
     if (enBanda){
@@ -652,14 +677,16 @@ function crearPersona(perfilForzado){
   const perfil = perfilForzado ? { nombre: perfilForzado } : rollPerfil();
   const vueltasTot = rollTabla(VUELTAS_PERFIL[perfil.nombre]);
   const nEst = rollTabla(NEST_PERFIL[perfil.nombre]);
-  const dests = elegirDestinos(perfil, nEst);
-  // entradas distribuidas a lo largo de las vueltas
-  const triggers = dests.map((d,i) => Math.max(1, Math.round(vueltasTot * (i+1) / (dests.length||1))));
+  // modelo causal GetIn (junta, dic 2026): las visitas NO se sortean al nacer;
+  // al PASAR por el frente de una tienda, convierte el pase en entrada con
+  // P = atr% de la industria, hasta llenar su cupo nEst (tabla de la Imagen 2).
   const acceso = elegirAcceso();
   const p = {
     tipo: perfil.nombre,
-    dests, destIdx: 0,
-    triggers,
+    nEst,
+    visitas: 0, ultimaTienda: null,
+    dests: [], destIdx: 0,
+    triggers: [],
     islasN: rollTabla(ISLAS_CAPS[perfil.nombre]),
     vueltasTot,
     vueltasRest: vueltasTot,
@@ -670,7 +697,7 @@ function crearPersona(perfilForzado){
     state: 'walking',
     wakeAt: 0, destActual: null,
     reanudar: 0, r: 4.5,
-    dentro: {},
+    dentro: {}, decido: {},
     islasVisitadas: {},
     audita: auditas.includes(null) ? null : null
   };
@@ -1000,13 +1027,8 @@ function step(p, dt){
       const t = p.destActual;
       t.dentro = Math.max(0, t.dentro-1);
       refreshKpi(t);
-      p.destIdx++;
       p.state = 'walking';
       planRutaLibre(p);
-      if (p.destIdx >= p.dests.length){
-        // terminó sus visitas: completa las vueltas restantes de su perfil antes de salir
-        p.soloVuelta = true;
-      }
     }
     return;
   }
@@ -1067,15 +1089,10 @@ function step(p, dt){
     // vueltas por distancia recorrida (1 vuelta = perímetro histórico)
     p.traveled += (p.speed*dt);
     p.lapsDone = Math.floor(p.traveled / LAP_DIST);
-    if (p.destIdx < p.dests.length && p.lapsDone >= p.triggers[p.destIdx]){
-      // toca entrar al próximo establecimiento de su lista
-      const t = p.dests[p.destIdx];
-      const z = deteccionRect(t);
-      p.state = 'toStore';
-      p.target = { x: z.x + z.w/2, y: z.y + z.h/2 };
-      p.ruta = pathHacia(p, p.target);
-    } else if (p.destIdx >= p.dests.length && p.lapsDone >= p.vueltasTot){
-      // completó el plan completo (visitas + vueltas): sale por su acceso
+    const planListo = (p.visitas >= p.nEst && p.lapsDone >= p.vueltasTot);
+    const seAcaboElDia = (p.lapsDone >= p.vueltasTot + 3);   // busco lo que faltaba y me voy
+    if (planListo || seAcaboElDia){
+      // sale por su acceso
       p.state = 'exiting';
       p.exitAcceso = elegirAcceso();
       // punto de llegada con dispersión propia (+-14 px) para no formar columna única
@@ -1095,7 +1112,7 @@ function step(p, dt){
     }
     expulsarDeIslas(p, false);
     if (p.ruta.length === 0){
-      const t = p.dests[p.destIdx];
+      const t = p.visitaTienda;
       // si está en el frente (o el route se agotó pegado al frente), entra
       t.entradas++; t.dentro++;
       p.state = 'inStore';
@@ -1141,14 +1158,28 @@ function step(p, dt){
     });
   }
 
-  // conteo por zona de detección
+  // conteo por zona de detección + CONVERSIÓN pase→entrada (atracción causal)
   if (p.state !== 'inStore'){
-    activas().forEach(t=>{
+    tiendas.forEach(t=>{
       const z = deteccionRect(t);
       const adentro = (p.x >= z.x && p.x <= z.x+z.w && p.y >= z.y && p.y <= z.y+z.h);
       if (adentro && !p.dentro[t.name]){
-        contadores[t.name]++;
-        refreshKpi(t);
+        // paseante: cuenta solo con antena activa (la antena no altera el comportamiento)
+        if (t.activada){ contadores[t.name]++; refreshKpi(t); }
+        // al PASAR decide (UNA vez por tienda por persona): entra con P = atr% de la
+        // industria, si le queda cupo (nEst) y no acaba de salir de esa misma tienda
+        if (!p.decido[t.name]){
+          p.decido[t.name] = true;
+          if ((p.state === 'walking' || p.state === 'toStore') && p.visitas < p.nEst &&
+              t !== p.ultimaTienda && Math.random()*100 < t.giro.atr * ATR_CAL){
+          p.visitas++;
+          p.ultimaTienda = t;
+          p.visitaTienda = t;
+          p.state = 'toStore';
+          p.target = { x: t.x + t.w/2, y: t.y + t.h/2 };
+          p.ruta = pathHacia(p, p.target);
+          }
+        }
       }
       p.dentro[t.name] = adentro;
     });
