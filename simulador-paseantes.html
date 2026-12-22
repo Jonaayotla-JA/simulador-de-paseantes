@@ -145,6 +145,7 @@ footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-siz
   <button id="btnBanca" class="btn-secondary">🪑➕ Bancas</button>
   <button id="btnAudit" class="btn-secondary">🔍 Auditar visita</button>
   <button id="btnTodas" class="btn-secondary">⚡ Todas las antenas</button>
+  <button id="btnAtr" class="btn-secondary">🎯 Atracción</button>
   <div class="ctl">
     <label>Velocidad:</label>
     <input type="range" id="velSlider" min="1" max="20" value="10">
@@ -334,11 +335,19 @@ const tiendas = [];
     tiendas.push({ x: margin + i*(tw+gap), y: H-28-th, w: tw, h: th, name: nombresBottom[i], activada:false, dentro:0, entradas:0 });
   tiendas.push({ x: 28, y: 200, w: 70, h: 130, name: "Moda Urban", activada:false, dentro:0, entradas:0 });
   tiendas.push({ x: W-28-70, y: 200, w: 70, h: 130, name: "Belleza Total", activada:false, dentro:0, entradas:0 });
+  // giro por defecto acorde al nombre de la tienda (coherente con el catalogo)
+  const GIRO_DEFECTO = {
+    'Aurora': 'Cines', 'Zapatería Sol': 'Calzado', 'Optimax': 'Ópticas',
+    'Farmacia VIDA': 'Farmacias', 'Cellpoint': 'Electronicos',
+    'Dulcería Mia': 'Alimentos', 'SportZone': 'Tienda de Deportes',
+    'Lumi Hogar': 'Accesorios para el hogar', 'Café Aroma': 'Restaurantes',
+    'Regalos Luna': 'Souvenirs', 'Moda Urban': 'Ropa', 'Belleza Total': 'Productos de belleza'
+  };
   tiendas.forEach(t=>{
     t.frente = t.w > t.h
       ? (t.y + t.h/2 < H/2 ? 'down' : 'up')
       : (t.x + t.w/2 < W/2 ? 'right' : 'left');
-    t.giro = GIROS[Math.floor(Math.random()*GIROS.length)];
+    t.giro = GIROS.find(g => g.nombre === GIRO_DEFECTO[t.name]) || GIROS[0];
   });
 })();
 const CON_ANTENA = tiendas;
@@ -480,22 +489,25 @@ function rollTabla(tabla){
   return tabla[0][0];
 }
 // selección de establecimientos: ronda(s) de atracción independiente por tienda
+const CATALOGO_ATR_TOTAL = GIROS.reduce((a,g) => a + g.atr, 0);
 function elegirDestinos(perfil, nEst){
   // VARIANTE C (junta, dic 2026): cada destino tira su INDUSTRIA con P = atr/Σatr
   // (independiente, con reemplazo) → la cuota de visitas de cada industria refleja
   // exactamente su % del catálogo (max desvío medido: 0.1 pt en 50,000 tiradas).
   // Luego la tienda es al azar uniforme entre las de esa industria en la plaza.
   const destino = [];
-  // solo industrias con presencia en la plaza (una industria sin tienda no puede recibir visitas)
-  const pozoG = GIROS.filter(g => tiendas.some(t => t.giro.nombre === g.nombre));
-  if (!pozoG.length) return destino;
+  // literal (junta): cada slot se sortea con P = atr/85 sobre el CATALOGO COMPLETO,
+  // asi una industria del 1% recibe ~1% de las visitas diga lo que diga el layout.
+  // si la industria sorteada no tiene tienda en esta plaza, el slot no genera visita.
   for (let k = 0; k < nEst; k++){
-    let r = Math.random() * pozoG.reduce((a,g) => a + g.atr, 0);
-    for (const g of pozoG){
+    // moneda de 100: P(giro) = atr% LITERAL — si el sorteo cae fuera del catalogo
+    // (100 - Σatr = 15 puntos vacíos), el slot no genera visita
+    let r = Math.random() * 100;
+    for (const g of GIROS){
       r -= g.atr;
       if (r <= 0){
         const opciones = tiendas.filter(t => t.giro.nombre === g.nombre);
-        destino.push(opciones[Math.floor(Math.random()*opciones.length)]);
+        if (opciones.length) destino.push(opciones[Math.floor(Math.random()*opciones.length)]);
         break;
       }
     }
@@ -740,6 +752,7 @@ let cacheDpr = 2;
 let __firma = '';
 let staticDirty = false;      // marcar y regenerar 1 vez por frame (no 1 vez por mousemove)
 function invalidateStatic(){ staticDirty = true; }
+let modoAtr = false;
 function renderStatic(){
   const dims = W * cacheDpr, dimh = H * cacheDpr;
   if (offC.width !== dims){ offC.width = dims; offC.height = dimh; }
@@ -824,6 +837,13 @@ function renderStatic(){
     C.font = '400 9px Cabin, Arial';
     let g = t.giro.nombre; if (g.length>18) g = g.slice(0,17)+'…';
     C.fillText(g, t.x+t.w/2, t.y+t.h/2 + 6, t.w-8);
+    if (modoAtr && t.giro && t.giro.atr !== undefined){
+      C.save();
+      C.font = '700 10px Cabin, Arial'; C.textAlign = 'center';
+      C.fillStyle = PAL ? PAL.pase : '#25a3ba';
+      C.fillText((Math.round(t.giro.atr*10)/10) + '%', t.x + t.w/2, t.y + t.h/2 + 20, t.w - 8);
+      C.restore();
+    }
     C.globalAlpha = 1;
   });
 }
@@ -1263,6 +1283,11 @@ function islaC_label(i){ return i.giro ? i.giro.nombre : '—'; }
 
 // ================= Auditor =================
 const modalA = document.getElementById('modalAudit');
+document.getElementById('btnAtr').addEventListener('click', function(){
+  modoAtr = !modoAtr;
+  this.classList.toggle('active', modoAtr);
+  renderStatic(); draw();
+});
 document.getElementById('btnAudit').addEventListener('click', ()=>{
   if (auditas.length >= 3) return;
   modalA.classList.add('open');
