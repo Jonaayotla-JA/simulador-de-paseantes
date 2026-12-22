@@ -1028,6 +1028,8 @@ function step(p, dt){
       t.dentro = Math.max(0, t.dentro-1);
       refreshKpi(t);
       p.state = 'walking';
+      const zf = deteccionRect(t);
+      p.x = zf.x + Math.random()*zf.w; p.y = zf.y + zf.h/2;   // sale al frente, nunca re-cruza el local
       planRutaLibre(p);
     }
     return;
@@ -1120,7 +1122,7 @@ function step(p, dt){
       p.wakeAt = simTime + (g.r[0] + Math.random()*(g.r[1]-g.r[0]))*60;
       p.destActual = t;
       refreshKpi(t);
-      p.x = p.target.x; p.y = p.target.y;
+      p.x = p.target.x; p.y = p.target.y;   // queda parado en su zona de frente
     }
   }
   else if (p.state === 'exiting'){
@@ -1176,7 +1178,8 @@ function step(p, dt){
           p.ultimaTienda = t;
           p.visitaTienda = t;
           p.state = 'toStore';
-          p.target = { x: t.x + t.w/2, y: t.y + t.h/2 };
+          const zc = deteccionRect(t);
+          p.target = { x: zc.x + Math.random()*zc.w, y: zc.y + zc.h/2 };   // frente, no el tile
           p.ruta = pathHacia(p, p.target);
           }
         }
