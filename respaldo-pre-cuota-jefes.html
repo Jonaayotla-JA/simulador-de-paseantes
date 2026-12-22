@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Paseantes — GetIn</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== Tokens GetIn ===== */
+:root, [data-theme="light"] {
+  --getinGreen: #2cae79; --getinBlue: #25a3ba;
+  --grisClaro: #414447; --grisOscuro: #2c2f33; --aqua: #70c2b5;
+  --appBackground: #ffffff;
+  --toolbarTop: #bbbcbd; --toolbarBottom: #f6f6f7;
+  --ink: #212121; --inkMuted: #666666; --fontColor: #495057;
+  --containerBackground: #efefef;
+  --kpiCard: #efefef; --kpiValue: #414447; --kpiLabel: #414447;
+  --borderColor: #bdbdbd;
+  --plazaBg: #e0e0e0; --pasillo: #f7f7f8; --tiendaBg: #efefef;
+  --tiendaBorder: #bdbdbd; --tiendaTxt: #495057;
+  --antenaBg: #2cae79; --antenaTxt: #ffffff;
+  --deteccion: rgba(44,174,121,.25);
+  --persona: #2c2f33; --personaBorde: #414447;
+}
+[data-theme="dark"] {
+  --appBackground: #303030;
+  --toolbarTop: #2b2e33; --toolbarBottom: #4e5457;
+  --ink: #fafafa; --inkMuted: #c6c7c8; --fontColor: #495057;
+  --containerBackground: #414447;
+  --kpiCard: #414447; --kpiValue: #2cae79; --kpiLabel: #fafafa;
+  --borderColor: rgba(255,255,255,.15);
+  --plazaBg: #373a3d; --pasillo: #2c2f33; --tiendaBg: #414447;
+  --tiendaBorder: rgba(255,255,255,.15); --tiendaTxt: #e2e2e2;
+  --antenaBg: #2cae79; --antenaTxt: #ffffff;
+  --deteccion: rgba(44,174,121,.35);
+  --persona: #ffffff; --personaBorde: #2cae79;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--appBackground); color: var(--ink);
+  font-family: 'Cabin', Arial, sans-serif;
+  padding-top: 56px; min-height: 100vh;
+  transition: background .25s, color .25s;
+}
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; height: 56px; z-index: 50;
+  background: linear-gradient(to bottom, var(--toolbarTop), var(--toolbarBottom));
+  box-shadow: 0 2px 4px -1px rgba(0,0,0,.2), 0 4px 5px 0 rgba(0,0,0,.14);
+  display: flex; align-items: center; gap: 14px; padding: 0 18px;
+}
+.topbar .logo { height: 30px; display: flex; align-items: center; }
+.topbar .logo img { height: 30px; }
+.topbar .pill { background: var(--getinGreen); border-radius: 4px; padding: 4px 12px; display: flex; align-items: center; }
+.topbar .pill img { height: 22px; }
+.topbar .spacer { flex: 1; }
+.topbar .title { font-weight: 600; font-size: 18px; letter-spacing: 1px; color: var(--ink); }
+#btnTema {
+  height: 36px; border-radius: 18px; border: 1px solid var(--borderColor);
+  background: transparent; color: var(--ink); cursor: pointer;
+  font-family: 'Cabin', sans-serif; font-weight: 600; font-size: 13px; padding: 0 16px;
+}
+[data-theme="dark"] .topbar .logo.direct { display: block; }
+[data-theme="dark"] .topbar .pill { display: none; }
+[data-theme="light"] .topbar .logo.direct { display: none; }
+
+#controls {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center;
+  padding: 16px 14px 6px;
+}
+button { font-family: 'Cabin', sans-serif; }
+.btn-primary { background: var(--getinGreen); color: #fff; border: none; padding: 9px 22px; border-radius: 28px; font-weight: 700; font-size: 14px; cursor: pointer; }
+.btn-secondary { background: var(--containerBackground); color: var(--fontColor); border: 1px solid var(--borderColor); padding: 9px 18px; border-radius: 3px; font-weight: 500; font-size: 13px; cursor: pointer; }
+.btn-primary:hover, .btn-secondary:hover { filter: brightness(1.08); }
+.ctl { display: flex; align-items: center; gap: 8px; background: var(--containerBackground); padding: 8px 14px; border-radius: 4px; font-size: 14px; }
+input[type=range] { accent-color: var(--getinGreen); }
+input[type=number] {
+  width: 70px; background: var(--appBackground); color: var(--ink);
+  border: 1px solid var(--borderColor); border-radius: 3px; padding: 5px 7px; font-size: 14px;
+  font-family: 'Roboto', sans-serif;
+}
+.clock { color: var(--inkMuted); font-family: 'Roboto', sans-serif; font-weight: 500; }
+.hint { text-align: center; color: var(--inkMuted); font-size: 12.5px; padding: 2px 10px 8px; }
+.hint b { color: var(--getinGreen); }
+
+#main {
+  display: grid; grid-template-columns: 250px minmax(0,1fr) 250px;
+  gap: 16px; padding: 8px 20px 20px; align-items: start;
+  max-width: 1500px; margin: 0 auto;
+}
+.side { display: flex; flex-direction: column; gap: 8px; }
+.kpi { background: var(--kpiCard); border: 1px solid var(--borderColor); border-radius: 4px; padding: 6px 12px; }
+.kpi.off { opacity: .5; }
+.kpi .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kpi .name { font-size: 12.5px; color: var(--kpiLabel); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .value { font-family: 'Roboto', sans-serif; font-weight: 700; font-size: 20px; color: var(--kpiValue); line-height: 1.1; flex-shrink: 0; }
+.kpi .status { font-size: 10px; color: var(--inkMuted); }
+.kpi .status.on { color: var(--getinGreen); font-weight: 600; }
+.kpi .giroTxt { font-size: 10px; color: var(--inkMuted); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#canvasWrap { position: relative; }
+canvas { display: block; width: 100%; height: auto; border-radius: 2px; cursor: pointer;
+  box-shadow: 0 3px 6px rgba(0,0,0,.16), 0 3px 6px rgba(0,0,0,.23); }
+
+#legend { display: flex; gap: 16px; padding: 6px 0 14px; color: var(--inkMuted); font-size: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.sw { display:inline-block; width:12px; height:12px; border-radius:2px; margin-right:5px; vertical-align:-2px; }
+footer { text-align: center; padding: 0 0 18px; color: var(--inkMuted); font-size: 12px; }
+@media (max-width: 1100px) {
+  #main { grid-template-columns: 1fr; }
+  .side { flex-direction: row; flex-wrap: wrap; }
+  .kpi { flex: 1 1 200px; }
+}
+
+#modal, #modalAudit, #modalIsla { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 100; display: none; align-items: center; justify-content: center; }
+#modal.open, #modalAudit.open, #modalIsla.open { display: flex; }
+#modalBox {
+  background: var(--appBackground); color: var(--ink); border: 1px solid var(--borderColor);
+  border-radius: 18px; padding: 24px; min-width: 300px; max-width: 380px;
+  box-shadow: 0 8px 9px -5px rgba(0,0,0,.2), 0 15px 22px 2px rgba(0,0,0,.14);
+}
+#modalBox h3 { font-size: 18px; margin-bottom: 4px; }
+#modalBox .giroActual { color: var(--getinGreen); font-size: 13px; font-weight: 600; margin-bottom: 14px; }
+#modalBox label { display: block; font-size: 13px; color: var(--inkMuted); margin-bottom: 6px; }
+#modalBox select { width: 100%; padding: 8px; border-radius: 4px; border: 1px solid var(--borderColor);
+  background: var(--containerBackground); color: var(--ink); font-family: 'Cabin',sans-serif; font-size: 14px; }
+#modalBox .actions { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span class="pill"><img src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODMuNTMgNTguMjQiPjxkZWZzPjwvZGVmcz48dGl0bGU+TG9nb19HZXRpbl9CbGFuY29fSGVhZGVyPC90aXRsZT48cGF0aCBjbGFzcz0iYSIgZD0iTTE3OS42NCwxOC4zNWExMi4xNywxMi4xNywwLDAsMC05LTMuNDQsMTQuMzIsMTQuMzIsMCwwLDAtMTEuMzQsNC4zNWwtLjU0LTMuNDRoLTEwbC42OSw3LjMzVjU2Ljc2SDE2MXYtMjdhNi40OSw2LjQ5LDAsMCwxLDcuNTgtNS4zNmgwYy4zMi4wNSwyLjg3LjU0LDMuMjQsNC4xOFY1Ni43NWgxLjIybDQuNTcuMDVoMy4xOGMxLjcsMCwyLDAsMi4zNi0uNDFsLjM2LS4zNlYyOC42OEMxODMuNTQsMjguMjgsMTgzLjU1LDIyLjMzLDE3OS42NCwxOC4zNVoiPjwvcGF0aD48cmVjdCBjbGFzcz0iYSIgeD0iMTI4LjI2IiB5PSIxNS44MiIgd2lkdGg9IjExLjM1IiBoZWlnaHQ9IjQwLjgzIj48L3JlY3Q+PGVsbGlwc2UgY2xhc3M9ImEiIGN4PSIxMzQuMzIiIGN5PSI2LjMiIHJ4PSI2LjQ3IiByeT0iNi4zIj48L2VsbGlwc2U+PHBhdGggY2xhc3M9ImEiIGQ9Ik0xMTguMTIsNDUuODJsLTEuMzMsMS4zMmE2LjU3LDYuNTcsMCwwLDEtNC43NCwxLjM1LDIuODksMi44OSwwLDAsMS0yLjItMS4xLDUsNSwwLDAsMS0uODYtMy42VjI1LjY5aDEwLjEzVjE1LjgySDEwOVYxLjQ4SDk3LjQyVjQ1LjgzYzAsLjUxLS4xLDUuNDUsMy4zNiw4Ljg3LDIuMTEsMi4wOCw1LDMuMTMsOC43MSwzLjEzLjQzLDAsLjg2LDAsMS4zMSwwLC4yNiwwLDYuNDEtLjM4LDEwLTIuODNsLjgyLS41NloiPjwvcGF0aD48cGF0aCBjbGFzcz0iYSIgZD0iTTg1LjU3LDQ1LjU0Yy0uMDcuMDUtNy40Myw1LjM0LTEzLjY5LDEuNDZhOS43Miw5LjcyLDAsMCwxLTMuMjUtNS43OCwzNC42MSwzNC42MSwwLDAsMCw3Ljk0LS44NGM2LjY0LTEuNTMsMTEuMTItNSwxMi45NC0xMC4xNWExMS4zMiwxMS4zMiwwLDAsMC0uNDItOC4wOWwwLS4wOGExMC44MywxMC44MywwLDAsMC02LjEyLTYuMzZsLS4xLDBhMjEuMzcsMjEuMzcsMCwwLDAtNi4yNC0uOTUsMTcuMjMsMTcuMjMsMCwwLDAtMTIuMDgsNC40LDIzLjMxLDIzLjMxLDAsMCwwLTcsMTIuMjZjLTEuMjEsNS41Mi0uNjIsMTEuNTMsMS43NSwxNy44N2wwLDBjLjEyLjI5LDMuMTEsNy4xNCwxMyw4LjY1YTE5LjMyLDE5LjMyLDAsMCwwLDIuODUuMjFjNC41NywwLDkuNDQtMS42LDE0LjUyLTQuNzZsLjkzLS41OC0zLjg0LTguMTZaTTY4LjEzLDMyLjg3Yy4xOC0yLjA5LDEtNi4zNiw0Ljc0LTguMzQuMTQtLjA3LDMuMS0xLjQ4LDUuMDktLjM2YTIuODUsMi44NSwwLDAsMSwxLjQ5LDEuOTUsNC4zNiw0LjM2LDAsMCwxLS4zMSwyLjczLDIsMiwwLDAsMC0uMjUuMzFDNzYuODksMzEuOTQsNzIuMTcsMzIuNzQsNjguMTMsMzIuODdaIj48L3BhdGg+PHBhdGggY2xhc3M9ImEiIGQ9Ik00Ny44MSwxMC43NGMtLjU4LS41MS0xLjg3LTEuNzYtMi44OS0yLjUzYTI2LjUxLDI2LjUxLDAsMCwwLTMuNjYtMi4zaDBjLS40Mi0uMi0uODUtLjM5LTEuMjgtLjU2YTI0LjczLDI0LjczLDAsMCwwLTUuMjYtMS40MywzNi45MSwzNi45MSwwLDAsMC01LjkzLS40NUEzNC4xNSwzNC4xNSwwLDAsMCwxNy40MSw1LjMyYTI2LDI2LDAsMCwwLTkuMTMsNS4zNywyNC45NCwyNC45NCwwLDAsMC02LjA3LDguNjVBMjksMjksMCwwLDAsMCwzMC45MywzMS41MSwzMS41MSwwLDAsMCwyLDQyLjZhMjMuMjEsMjMuMjEsMCwwLDAsNS43NSw4LjU4LDI0LjgyLDI0LjgyLDAsMCwwLDguOSw1LjI2LDM1LDM1LDAsMCwwLDExLjUyLDEuOCwzOC40NywzOC40NywwLDAsMCw3LjIyLS42NiwyOC4zLDI4LjMsMCwwLDAsNi40LTJBMjAuOTMsMjAuOTMsMCwwLDAsNDcsNTIuMzUsMTQuMzksMTQuMzksMCwwLDAsNTAuNDIsNDhWMzMuNDRoMGE1LjA4LDUuMDgsMCwwLDAtNC43LTUuMDd2MEgzMy4wOGwwLS4xMnYuMTJhNS4wOSw1LjA5LDAsMCwwLDAsMTAuMThoNS4wNXY0LjYxYTE0LjI5LDE0LjI5LDAsMCwxLTQuNDUsMi4xNCwxOC4wNywxOC4wNywwLDAsMS00LjgyLjY2LDE1LjM1LDE1LjM1LDAsMCwxLTUuNDktMSwxMy44MiwxMy44MiwwLDAsMS00LjYtMi44OCwxMy40NywxMy40NywwLDAsMS0zLjE2LTQuNjcsMTYuNDcsMTYuNDcsMCwwLDEtMS4xOC02LjQ4LDE5LDE5LDAsMCwxLDEuMDctNi43LDEzLjA5LDEzLjA5LDAsMCwxLDMtNC43OEExMi4xMywxMi4xMywwLDAsMSwyMywxNi41OGExNi43NCwxNi43NCwwLDAsMSw1Ljc0LTEsMjQsMjQsMCwwLDEsMy43Ni4zMywxMS43MiwxMS43MiwwLDAsMSwxLjI4LjI4LDEyLjExLDEyLjExLDAsMCwxLDUuNjQsMy4zMWMuNTguOCw0Ljc1LDMuODUsOC45My0uMjFBNi4wNiw2LjA2LDAsMCwwLDQ3LjgxLDEwLjc0WiI+PC9wYXRoPjwvc3ZnPg==" alt="Getin"></span>
+  <span class="logo direct"><img src="data:image/svg+xml;base64,PHN2ZyBmaWxsPSIjZmZmZmZmIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODMuNTMgNTguMjQiPjxkZWZzPjwvZGVmcz48dGl0bGU+TG9nb19HZXRpbl9CbGFuY29fSGVhZGVyPC90aXRsZT48cGF0aCBjbGFzcz0iYSIgZD0iTTE3OS42NCwxOC4zNWExMi4xNywxMi4xNywwLDAsMC05LTMuNDQsMTQuMzIsMTQuMzIsMCwwLDAtMTEuMzQsNC4zNWwtLjU0LTMuNDRoLTEwbC42OSw3LjMzVjU2Ljc2SDE2MXYtMjdhNi40OSw2LjQ5LDAsMCwxLDcuNTgtNS4zNmgwYy4zMi4wNSwyLjg3LjU0LDMuMjQsNC4xOFY1Ni43NWgxLjIybDQuNTcuMDVoMy4xOGMxLjcsMCwyLDAsMi4zNi0uNDFsLjM2LS4zNlYyOC42OEMxODMuNTQsMjguMjgsMTgzLjU1LDIyLjMzLDE3OS42NCwxOC4zNVoiPjwvcGF0aD48cmVjdCBjbGFzcz0iYSIgeD0iMTI4LjI2IiB5PSIxNS44MiIgd2lkdGg9IjExLjM1IiBoZWlnaHQ9IjQwLjgzIj48L3JlY3Q+PGVsbGlwc2UgY2xhc3M9ImEiIGN4PSIxMzQuMzIiIGN5PSI2LjMiIHJ4PSI2LjQ3IiByeT0iNi4zIj48L2VsbGlwc2U+PHBhdGggY2xhc3M9ImEiIGQ9Ik0xMTguMTIsNDUuODJsLTEuMzMsMS4zMmE2LjU3LDYuNTcsMCwwLDEtNC43NCwxLjM1LDIuODksMi44OSwwLDAsMS0yLjItMS4xLDUsNSwwLDAsMS0uODYtMy42VjI1LjY5aDEwLjEzVjE1LjgySDEwOVYxLjQ4SDk3LjQyVjQ1LjgzYzAsLjUxLS4xLDUuNDUsMy4zNiw4Ljg3LDIuMTEsMi4wOCw1LDMuMTMsOC43MSwzLjEzLjQzLDAsLjg2LDAsMS4zMSwwLC4yNiwwLDYuNDEtLjM4LDEwLTIuODNsLjgyLS41NloiPjwvcGF0aD48cGF0aCBjbGFzcz0iYSIgZD0iTTg1LjU3LDQ1LjU0Yy0uMDcuMDUtNy40Myw1LjM0LTEzLjY5LDEuNDZhOS43Miw5LjcyLDAsMCwxLTMuMjUtNS43OCwzNC42MSwzNC42MSwwLDAsMCw3Ljk0LS44NGM2LjY0LTEuNTMsMTEuMTItNSwxMi45NC0xMC4xNWExMS4zMiwxMS4zMiwwLDAsMC0uNDItOC4wOWwwLS4wOGExMC44MywxMC44MywwLDAsMC02LjEyLTYuMzZsLS4xLDBhMjEuMzcsMjEuMzcsMCwwLDAtNi4yNC0uOTUsMTcuMjMsMTcuMjMsMCwwLDAtMTIuMDgsNC40LDIzLjMxLDIzLjMxLDAsMCwwLTcsMTIuMjZjLTEuMjEsNS41Mi0uNjIsMTEuNTMsMS43NSwxNy44N2wwLDBjLjEyLjI5LDMuMTEsNy4xNCwxMyw4LjY1YTE5LjMyLDE5LjMyLDAsMCwwLDIuODUuMjFjNC41NywwLDkuNDQtMS42LDE0LjUyLTQuNzZsLjkzLS41OC0zLjg0LTguMTZaTTY4LjEzLDMyLjg3Yy4xOC0yLjA5LDEtNi4zNiw0Ljc0LTguMzQuMTQtLjA3LDMuMS0xLjQ4LDUuMDktLjM2YTIuODUsMi44NSwwLDAsMSwxLjQ5LDEuOTUsNC4zNiw0LjM2LDAsMCwxLS4zMSwyLjczLDIsMiwwLDAsMC0uMjUuMzFDNzYuODksMzEuOTQsNzIuMTcsMzIuNzQsNjguMTMsMzIuODdaIj48L3BhdGg+PHBhdGggY2xhc3M9ImEiIGQ9Ik00Ny44MSwxMC43NGMtLjU4LS41MS0xLjg3LTEuNzYtMi44OS0yLjUzYTI2LjUxLDI2LjUxLDAsMCwwLTMuNjYtMi4zaDBjLS40Mi0uMi0uODUtLjM5LTEuMjgtLjU2YTI0LjczLDI0LjczLDAsMCwwLTUuMjYtMS40MywzNi45MSwzNi45MSwwLDAsMC01LjkzLS40NUEzNC4xNSwzNC4xNSwwLDAsMCwxNy40MSw1LjMyYTI2LDI2LDAsMCwwLTkuMTMsNS4zNywyNC45NCwyNC45NCwwLDAsMC02LjA3LDguNjVBMjksMjksMCwwLDAsMCwzMC45MywzMS41MSwzMS41MSwwLDAsMCwyLDQyLjZhMjMuMjEsMjMuMjEsMCwwLDAsNS43NSw4LjU4LDI0LjgyLDI0LjgyLDAsMCwwLDguOSw1LjI2LDM1LDM1LDAsMCwwLDExLjUyLDEuOCwzOC40NywzOC40NywwLDAsMCw3LjIyLS42NiwyOC4zLDI4LjMsMCwwLDAsNi40LTJBMjAuOTMsMjAuOTMsMCwwLDAsNDcsNTIuMzUsMTQuMzksMTQuMzksMCwwLDAsNTAuNDIsNDhWMzMuNDRoMGE1LjA4LDUuMDgsMCwwLDAtNC43LTUuMDd2MEgzMy4wOGwwLS4xMnYuMTJhNS4wOSw1LjA5LDAsMCwwLDAsMTAuMThoNS4wNXY0LjYxYTE0LjI5LDE0LjI5LDAsMCwxLTQuNDUsMi4xNCwxOC4wNywxOC4wNywwLDAsMS00LjgyLjY2LDE1LjM1LDE1LjM1LDAsMCwxLTUuNDktMSwxMy44MiwxMy44MiwwLDAsMS00LjYtMi44OCwxMy40NywxMy40NywwLDAsMS0zLjE2LTQuNjcsMTYuNDcsMTYuNDcsMCwwLDEtMS4xOC02LjQ4LDE5LDE5LDAsMCwxLDEuMDctNi43LDEzLjA5LDEzLjA5LDAsMCwxLDMtNC43OEExMi4xMywxMi4xMywwLDAsMSwyMywxNi41OGExNi43NCwxNi43NCwwLDAsMSw1Ljc0LTEsMjQsMjQsMCwwLDEsMy43Ni4zMywxMS43MiwxMS43MiwwLDAsMSwxLjI4LjI4LDEyLjExLDEyLjExLDAsMCwxLDUuNjQsMy4zMWMuNTguOCw0Ljc1LDMuODUsOC45My0uMjFBNi4wNiw2LjA2LDAsMCwwLDQ3LjgxLDEwLjc0WiI+PC9wYXRoPjwvc3ZnPg==" alt="Getin"></span>
+  <span class="spacer"></span>
+  <span class="title">Simulador de Paseantes</span>
+  <span class="spacer"></span>
+  <button id="btnTema">🌙 Modo oscuro</button>
+</div>
+
+<div id="controls">
+  <div class="ctl">
+    <label>Afluencia:</label>
+    <input type="number" id="afluencia" min="100" max="20000" step="100" value="1800">
+    <span style="font-size:12px; color:var(--inkMuted);">personas/hora</span>
+  </div>
+  <button id="btnPlay" class="btn-primary">▶ Play</button>
+  <button id="btnReiniciar" class="btn-secondary">↺ Reiniciar</button>
+  <button id="btnBanca" class="btn-secondary">🪑➕ Bancas</button>
+  <button id="btnAudit" class="btn-secondary">🔍 Auditar visita</button>
+  <button id="btnTodas" class="btn-secondary">⚡ Todas las antenas</button>
+  <div class="ctl">
+    <label>Velocidad:</label>
+    <input type="range" id="velSlider" min="1" max="20" value="10">
+    <span id="velTxt" style="min-width:38px; font-weight:700; font-family:'Roboto',sans-serif;">x10</span>
+  </div>
+  <div class="ctl clock"><span>⏱ <span id="tiempo">00:00</span></span></div>
+  <div class="ctl clock"><span>👥 dentro: <b id="dentro">0</b></span></div>
+</div>
+<div class="hint">🖱️ <b>Click en una tienda</b>: antena y giro · <b>Drag</b>: mover islas/puertas/escaleras · <b>🪑➕ Bancas</b>: activar y click en el piso para agregar; click sobre una banca la quita · cupo <b>4</b>, sentada <b>1-5 min</b></div>
+
+<div id="main">
+  <div class="side" id="panelIzq"></div>
+  <div id="canvasWrap"><canvas id="cv"></canvas></div>
+  <div class="side" id="panelDer"></div>
+</div>
+
+<div id="legend">
+  <span><span class="sw" style="background:var(--tiendaBg); border:1px solid var(--borderColor)"></span>Tienda (antena apagada)</span>
+  <span><span class="sw" style="background:var(--antenaBg)"></span>Antena activa</span>
+  <span><span class="sw" style="background:#8a6f4d"></span>Banca</span>
+  <span><span class="sw" style="background:#c9a227"></span>Puerta</span>
+  <span><span class="sw" style="background:#7a8a99"></span>Escalera</span>
+  <span><span class="sw" style="background:#b85c8a"></span>Islas (postres/cajeros)</span>
+  <span><span class="sw" id="swPersona" style="border-radius:50%"></span>Paseante</span>
+</div>
+<footer>Getin México © 2026 · Zona de detección = frente de la tienda · Plan por persona: destinos por giro, vueltas y permanencia</footer>
+
+<div id="modalIsla"><div id="modalBox">
+  <h3 id="iNombre">Isla</h3>
+  <div class="giroActual" id="iGiroActual">giro</div>
+  <label>Industria (catálogo — excluye grandes anclas):</label>
+  <select id="iSelect"></select>
+  <div class="actions">
+    <button class="btn-secondary" id="iToggle">🟢 Activar antena</button>
+    <button class="btn-primary" id="iClose">Cerrar</button>
+  </div>
+</div></div>
+
+<div id="modalAudit"><div id="modalBox">
+  <h3>🔍 Auditar visita</h3>
+  <div style="font-size:13px; color:var(--inkMuted); margin-bottom:12px;">Crea una persona con el perfil que elijas (las demás probabilidades se tiran igual). Máximo 3 auditadas a la vez.</div>
+  <label>Perfil de visita:</label>
+  <select id="aPerfil" style="width:100%; padding:8px; border-radius:4px; border:1px solid var(--borderColor); background:var(--containerBackground); color:var(--ink); font-family:'Cabin',sans-serif; font-size:14px;">
+    <option value="compra rápida">Compra rápida (30%)</option>
+    <option value="convencional" selected>Convencional (50%)</option>
+    <option value="estadía prolongada">Estadía prolongada (20%)</option>
+  </select>
+  <div class="actions">
+    <button class="btn-secondary" id="aClose">Cerrar</button>
+    <button class="btn-primary" id="aAdd">➕ Agregar</button>
+  </div>
+</div></div>
+
+<div id="modal"><div id="modalBox">
+  <h3 id="mName">Tienda</h3>
+  <div class="giroActual" id="mGiro">giro</div>
+  <label>Giro comercial (catálogo):</label>
+  <select id="mSelect"></select>
+  <div class="actions">
+    <button class="btn-secondary" id="mToggleAntena">🟢 Activar antena</button>
+    <button class="btn-primary" id="mClose">Cerrar</button>
+  </div>
+</div></div>
+
+<script>
+// ================= Canvas =================
+const CV = document.getElementById('cv'), ctx = CV.getContext('2d');
+const W = 960, H = 620;
+function fitCanvas(){
+  const dpr = 2, el = document.getElementById('canvasWrap');
+  const cssW = Math.min(el.clientWidth, 960);
+  CV.style.width = cssW + 'px';
+  CV.style.height = (cssW * H / W) + 'px';
+  CV.width = W * dpr; CV.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cacheDpr = dpr;
+  renderStatic();
+}
+function palette(){
+  const cs = getComputedStyle(document.body);
+  const g = n => cs.getPropertyValue(n).trim();
+  return {
+    plaza: g('--plazaBg'), pasillo: g('--pasillo'),
+    tienda: g('--tiendaBg'), tiendaBorder: g('--tiendaBorder'), tiendaTxt: g('--tiendaTxt'),
+    antena: g('--antenaBg'), antenaTxt: g('--antenaTxt'),
+    deteccion: g('--deteccion'), persona: g('--persona'), personaBorde: g('--personaBorde')
+  };
+}
+let PAL = palette();
+
+// ================= CATÁLOGO v8 (Mat): industrias con atracción NO excluyente =================
+// atr: probabilidad independiente de que la persona conecte con el giro (suma > 100%)
+// r: permanencia [min,max] en minutos (uniforme al entrar)
+const GIROS = [
+  { nombre:'Accesorios',                      atr:0.6,  r:[5,15] },
+  { nombre:'Accesorios deportivos',           atr:0.8,  r:[8,20] },
+  { nombre:'Accesorios para el hogar',        atr:2.9,  r:[10,25] },
+  { nombre:'Alimentos',                       atr:4.1,  r:[5,15] },
+  { nombre:'Calzado',                         atr:1.4,  r:[10,25] },
+  { nombre:'Colchones',                       atr:0.4,  r:[10,25] },
+  { nombre:'Electronicos',                    atr:3.2,  r:[10,30] },
+  { nombre:'Ferretería',                      atr:1.0,  r:[10,25] },
+  { nombre:'Joyería',                         atr:0.6,  r:[8,20] },
+  { nombre:'Ópticas',                         atr:0.9,  r:[10,25] },
+  { nombre:'Productos asiáticos',             atr:2.7,  r:[10,25] },
+  { nombre:'Productos de belleza',            atr:1.2,  r:[8,20] },
+  { nombre:'Ropa',                            atr:3.0,  r:[15,35] },
+  { nombre:'Ropa caballero',                  atr:1.2,  r:[10,25] },
+  { nombre:'Ropa dama',                       atr:1.8,  r:[15,35] },
+  { nombre:'Servicios',                       atr:1.1,  r:[10,30] },
+  { nombre:'Souvenirs',                       atr:1.3,  r:[5,15] },
+  { nombre:'Tienda de Deportes',              atr:1.1,  r:[15,30] },
+  { nombre:'Trajes de baño',                  atr:0.7,  r:[10,25] },
+  { nombre:'Trajes sastres',                  atr:1.0,  r:[15,35] },
+  { nombre:'Supermercados',                   atr:12,   r:[20,45] },
+  { nombre:'Tiendas departamentales',         atr:6,    r:[20,50] },
+  { nombre:'Restaurantes',                    atr:10,   r:[30,60] },
+  { nombre:'Cines',                           atr:3,    r:[90,150] },
+  { nombre:'Bancos y servicios financieros',  atr:5,    r:[10,30] },
+  { nombre:'Gimnasios y fitness',             atr:3,    r:[45,90] },
+  { nombre:'Farmacias',                       atr:8,    r:[5,15] },
+  { nombre:'Entretenimiento y recreación',    atr:7,    r:[30,90] }
+];
+
+// ================= PIPELINE v8: perfil → vueltas → nº establecimientos =================
+const PERFILES = [
+  { nombre:'compra rápida',       p:30 },
+  { nombre:'convencional',        p:50 },
+  { nombre:'estadía prolongada',  p:20 }
+];
+// Imagen 1: vueltas por perfil
+const VUELTAS_PERFIL = {
+  'compra rápida':      [[1,85],[2,15]],
+  'convencional':       [[1,60],[2,35],[3,5]],
+  'estadía prolongada': [[1,25],[2,50],[3,25]]
+};
+// Tope de paradas en islas por perfil (Mat 2026)
+const ISLAS_CAPS = {
+  'compra rápida':      [[0,70],[1,30]],
+  'convencional':       [[0,50],[1,30],[2,20]],
+  'estadía prolongada': [[0,40],[1,30],[2,30]]
+};
+// Imagen 2: nº de establecimientos por perfil
+const NEST_PERFIL = {
+  'compra rápida':      [[1,65],[2,30],[3,5]],
+  'convencional':       [[1,0],[2,25],[3,35],[4,25],[5,15]],
+  'estadía prolongada': [[1,0],[2,5],[3,15],[4,30],[5,30],[6,20]]
+};
+
+// ================= Islas del centro (catálogo propio, SIN antena) =================
+// atracción: prob de que una persona que pasa cerca se detenga; pausa: [min,max] s
+function giroPorNombre(n){ return GIROS.find(g => g.nombre === n) || GIROS[0]; }
+const SIN_ISLA = new Set(['Cines','Supermercados','Calzado','Colchones','Trajes sastres','Gimnasios y fitness','Farmacias','Tiendas departamentales']);
+const GIROS_ISLA = GIROS.filter(g => !SIN_ISLA.has(g.nombre));   // industrias permitidas en islas
+const RADIO_ISLA = 68;   // antena de isla: mide todo alrededor (anillo circular)
+const ISLAS = [
+  { nombre:'🍰 Postres',  tipo:'postres',  atraccion:20, pausa:[60,180],  x:420, y:270, giro: null, antena:false, cont:0 },
+  { nombre:'🍦 Helados',  tipo:'helados',  atraccion:18, pausa:[60,150],  x:545, y:270, giro: null, antena:false, cont:0 },
+  { nombre:'☕ Café',     tipo:'cafe',     atraccion:22, pausa:[90,240],  x:420, y:370, giro: null, antena:false, cont:0 },
+  { nombre:'🥞 Crepas',   tipo:'crepas',   atraccion:16, pausa:[90,240],  x:545, y:370, giro: null, antena:false, cont:0 }
+];
+ISLAS[0].giro = giroPorNombre('Alimentos');
+ISLAS[1].giro = giroPorNombre('Alimentos');
+ISLAS[2].giro = giroPorNombre('Restaurantes');
+ISLAS[3].giro = giroPorNombre('Restaurantes');
+
+// ================= Accesos (TABLA 5): puertas mejoradas + escaleras al centro =================
+const ACCESOS = [
+  { nombre:'Entrada 1',  tipo:'puerta',    p:35, x:120, y:180 },
+  { nombre:'Entrada 2',  tipo:'puerta',    p:35, x:840, y:450 },
+  { nombre:'Escalera 1', tipo:'escalera',  p:15, x:340, y:315 },
+  { nombre:'Escalera 2', tipo:'escalera',  p:15, x:625, y:315 }
+];
+
+// ================= Layout =================
+const tiendas = [];
+(function buildLayout(){
+  const cols = 5;
+  const margin = 30, gap = 8;
+  const tw = (W - margin*2 - gap*(cols-1)) / cols;
+  const th = 95;
+  const nombresTop = ["Aurora","Zapatería Sol","Optimax","Farmacia VIDA","Cellpoint"];
+  const nombresBottom = ["Dulcería Mia","SportZone","Lumi Hogar","Café Aroma","Regalos Luna"];
+  for (let i=0;i<cols;i++)
+    tiendas.push({ x: margin + i*(tw+gap), y: 28, w: tw, h: th, name: nombresTop[i], activada:false, dentro:0, entradas:0 });
+  for (let i=0;i<cols;i++)
+    tiendas.push({ x: margin + i*(tw+gap), y: H-28-th, w: tw, h: th, name: nombresBottom[i], activada:false, dentro:0, entradas:0 });
+  tiendas.push({ x: 28, y: 200, w: 70, h: 130, name: "Moda Urban", activada:false, dentro:0, entradas:0 });
+  tiendas.push({ x: W-28-70, y: 200, w: 70, h: 130, name: "Belleza Total", activada:false, dentro:0, entradas:0 });
+  tiendas.forEach(t=>{
+    t.frente = t.w > t.h
+      ? (t.y + t.h/2 < H/2 ? 'down' : 'up')
+      : (t.x + t.w/2 < W/2 ? 'right' : 'left');
+    t.giro = GIROS[Math.floor(Math.random()*GIROS.length)];
+  });
+})();
+const CON_ANTENA = tiendas;
+const activas = () => tiendas.filter(t=>t.activada);
+
+function deteccionRect(t){
+  const D = 50;
+  switch(t.frente){
+    case 'down': return { x:t.x, y:t.y+t.h, w:t.w, h:D };
+    case 'up':   return { x:t.x, y:t.y-D, w:t.w, h:D };
+    case 'right':return { x:t.x+t.w, y:t.y, w:D, h:t.h };
+    case 'left': return { x:t.x-D, y:t.y, w:D, h:t.h };
+  }
+}
+
+const PASILLO_TOP = 135, PASILLO_H = H - 135 - 125;
+
+// ===== Bancas: una por tienda, dentro de su banda, offsets variados =====
+const bancas = tiendas.map((t,i)=>{
+  const z = deteccionRect(t);
+  const fr = [0.25, 0.7, 0.45, 0.85, 0.15, 0.6][i % 6];
+  const esHoriz = t.w > t.h;
+  const x = esHoriz ? z.x + z.w*fr : z.x + z.w/2;
+  const y = esHoriz ? z.y + z.h/2 : z.y + z.h*fr;
+  return { x, y, tienda: t, ocupantes: 0 };
+});
+
+// ================= Zona caminable + obstáculos (islas) =================
+const ZONA = { x1:105, y1:140, x2:855, y2:490 };
+function islaRect(i){ return { x1:i.x-42, y1:i.y-26, x2:i.x+42, y2:i.y+26 }; }
+function segCruzaIsla(ax, ay, bx, by, i){
+  // muestreo del segmento: algún punto dentro del footprint de la isla
+  if (Math.abs(ax-bx) < 2 && Math.abs(ay-by) < 2) return false;
+  for (let t=0; t<=1.001; t+=0.08){
+    const x = ax + (bx-ax)*t, y = ay + (by-ay)*t;
+    if (Math.abs(x-i.x) < 41 && Math.abs(y-i.y) < 25) return true;
+  }
+  return false;
+}
+// valida cada segmento de la ruta e inserta rodeos donde cruza una isla
+function suavizarRuta(raw, x0, y0){
+  let pts = [{x:x0, y:y0}, ...raw];
+  for (let iter=0; iter<10; iter++){
+    let limpio = true;
+    for (let k=1; k<pts.length; k++){
+      const a = pts[k-1], b = pts[k];
+      const isla = ISLAS.find(i => segCruzaIsla(a.x, a.y, b.x, b.y, i));
+      if (isla){
+        limpio = false;
+        const r = islaRect(isla);
+        const margX = 16 + Math.random()*16, margY = 13 + Math.random()*11;
+        if (Math.abs(a.y - b.y) < 2 && Math.abs(a.x - b.x) >= 2){
+          // segmento horizontal: rodeo por arriba/abajo, gates por el LADO de entrada
+          const yy = (a.y < isla.y) ? r.y1 - margY : r.y2 + margY;
+          const entraIzq = a.x < b.x;
+          if (entraIzq){
+            pts.splice(k, 0, {x: r.x1-margX, y: a.y}, {x: r.x1-margX, y: yy}, {x: r.x2+margX, y: yy}, {x: b.x, y: yy});
+          } else {
+            pts.splice(k, 0, {x: r.x2+margX, y: a.y}, {x: r.x2+margX, y: yy}, {x: r.x1-margX, y: yy}, {x: b.x, y: yy});
+          }
+          k += 3;
+        } else if (Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) >= 2){
+          // segmento vertical: insertar rodeo por el lateral
+          const sx = (a.x < isla.x) ? r.x1 - margX : r.x2 + margX;
+          pts.splice(k, 0, {x: sx, y: a.y}, {x: sx, y: b.y}, {x: b.x, y: b.y});
+          k += 2;
+        } else {
+          // diagonal (casi nunca): sustituir por L con rodeo
+          const sx = (a.x < isla.x) ? r.x1 - margX : r.x2 + margX;
+          pts.splice(k, 1, {x: sx, y: a.y}, {x: sx, y: b.y}, {x: b.x, y: b.y});
+          k += 2;
+        }
+      }
+    }
+    if (limpio) break;
+  }
+  return pts.slice(1);
+}
+function expulsarDeIslas(p, limpiarRuta){
+  for (const i of ISLAS){
+    const dxI = p.x - i.x, dyI = p.y - i.y;
+    if (Math.abs(dxI) < 41 && Math.abs(dyI) < 25){
+      const ex = 41 - Math.abs(dxI), ey = 25 - Math.abs(dyI);
+      if (ex < ey){
+        p.x = i.x + (dxI >= 0 ? 1 : -1) * 43;
+      } else {
+        p.y = i.y + (dyI >= 0 ? 1 : -1) * 27;
+      }
+      // en paseo se re-planifica; en ida a tienda la ruta sigue siendo válida (se desplazó 2px)
+      if (limpiarRuta) p.ruta = [];
+    }
+  }
+}
+function segmentoLibre(x1,y1,x2,y2){
+  // el segmento no debe atravesar ninguna isla
+  const minAx = Math.min(x1,x2), maxAx = Math.max(x1,x2);
+  const minAy = Math.min(y1,y2), maxAy = Math.max(y1,y2);
+  for (const i of ISLAS){
+    const r = islaRect(i);
+    if (minAx <= r.x2 && maxAx >= r.x1 && minAy <= r.y2 && maxAy >= r.y1){
+      // chequeo fino del cruce del rectángulo
+      if (x1>=r.x1&&x1<=r.x2&&y1>=r.y1&&y1<=r.y2) return false;
+      if (x2>=r.x1&&x2<=r.x2&&y2>=r.y1&&y2<=r.y2) return false;
+      if (r.x1>=minAx&&r.x1<=maxAx&&r.y1>=minAy&&r.y1<=maxAy) return false;
+    }
+  }
+  return true;
+}
+
+// ================= TABLA 5: flujo con picos =================
+function peakWeights(){
+  const ws = [];
+  for (let m=0;m<60;m++){
+    const w = 0.55
+      + 1.05*Math.exp(-((m-30)**2)/(2*10*10))
+      + 0.65*Math.exp(-((m-52)**2)/(2*7*7));
+    ws.push(w);
+  }
+  const total = ws.reduce((a,b)=>a+b,0);
+  return ws.map(w => w*60/total);
+}
+const PEAKS = peakWeights();
+function elegirAcceso(){
+  let r = Math.random()*100;
+  for (const a of ACCESOS){ r -= a.p; if (r<=0) return a; }
+  return ACCESOS[0];
+}
+// durante la simulación solo se permite tocar antenas
+function editarBloqueado(){ return playing && true; }
+
+function rollPerfil(){
+  let r = Math.random()*100;
+  for (const t of PERFILES){ r -= t.p; if (r<=0) return t; }
+  return PERFILES[0];
+}
+function rollTabla(tabla){
+  let r = Math.random()*100;
+  for (const [v,p] of tabla){ r -= p; if (r<=0) return v; }
+  return tabla[0][0];
+}
+// selección de establecimientos: ronda(s) de atracción independiente por tienda
+function elegirDestinos(perfil, nEst){
+  // ronda 1: atracción independiente por tienda
+  let conectadas = tiendas.filter(t => Math.random()*100 < t.giro.atr);
+  const elegidas = [];
+  for (let i = 0; i < nEst && conectadas.length; i++){
+    const idx = Math.floor(Math.random()*conectadas.length);
+    elegidas.push(conectadas.splice(idx, 1)[0]);
+  }
+  // rondas 2-6: nuevas tiradas independientes solo entre las no elegidas
+  for (let ronda = 2; ronda <= 6 && elegidas.length < nEst; ronda++){
+    let extra = tiendas.filter(t => !elegidas.includes(t) && Math.random()*100 < t.giro.atr);
+    for (let i = 0; i < nEst - elegidas.length && extra.length; i++){
+      const idx = Math.floor(Math.random()*extra.length);
+      elegidas.push(extra.splice(idx, 1)[0]);
+    }
+  }
+  // garantía: el modelo no contempla 0 visitas (tabla de N empieza en 1)
+  // → llenar lo que falte con sorteo ponderado por atracción entre las no elegidas
+  if (elegidas.length < nEst){
+    while (elegidas.length < nEst){
+      const restantes = tiendas.filter(t => !elegidas.includes(t));
+      if (!restantes.length) break;
+      const total = restantes.reduce((a,t) => a + t.giro.atr, 0);
+      let r = Math.random() * Math.max(total, 1);
+      let elegida = restantes[restantes.length-1];
+      for (const t of restantes){ r -= t.giro.atr; if (r <= 0){ elegida = t; break; } }
+      elegidas.push(elegida);
+    }
+  }
+  // orden aleatorio
+  for (let i = elegidas.length-1; i > 0; i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [elegidas[i], elegidas[j]] = [elegidas[j], elegidas[i]];
+  }
+  return elegidas;
+}
+
+// ====== LAP_DIST: distancia que constituye "1 vuelta" ======
+// calibrada para paseo libre: ~2-3 min de caminata entre vueltas (a 1.2-2.5 px/s)
+const LAP_DIST = 250;
+
+// ====== Personas ======
+let personas = [];
+let playing = false, velocidad = 10, simTime = 0;
+let contadores = {}; tiendas.forEach(t=>contadores[t.name]=0);
+let spawnQueue = [];
+let afluencia = 1800;
+const MAX_PERSONAS = 4000;
+const estado = { llegaron:0, salieron:0, porAcceso:{}, salidasPorAcceso:{} };
+let auditas = [];   // hasta 3 personas auditadas a la vez
+let pulsos = [];    // anillos en accesos: entrada/salida visible
+function pulso(x, y){ pulsos.push({ x, y, n: 0 }); }
+
+function planPrograma(){
+  spawnQueue = [];
+  const base = simTime;
+  for (let m=0;m<60;m++){
+    const n = afluencia/60 * PEAKS[m];
+    const entero = Math.floor(n), frac = n - entero;
+    for (let i=0;i<entero;i++) spawnQueue.push(base + m*60 + Math.random()*60);
+    if (Math.random() < frac) spawnQueue.push(base + m*60 + Math.random()*60);
+  }
+  spawnQueue.sort((a,b)=>a-b);
+}
+
+function planRutaLibre(p){
+  // tramo libre: paseo organicó (no circuito): mezcla de frentes, cruce del centro
+  // y micro-desvios; ocasionalmente una vuelta completa por el perímetro (habitual)
+  const n = 2 + Math.floor(Math.random()*3);
+  const pts = [];
+  let px = p.x, py = p.y;
+  // personas con estilo propio: banda preferida + ganas de perimetral
+  if (p.estilo === undefined){
+    p.estilo = {
+      prefBanda: Math.random() < 0.5 ? 0 : 1,   // banda habitual (0=arriba, 1=abajo)
+      perimetral: Math.random() < 0.18,                                 // da vueltas completas
+      cruzarCentro: Math.random() < 0.35                                // suele cruzar por el medio
+    };
+  }
+  const bandaTop = [ZONA.y1, PASILLO_TOP+22], bandaBottom = [H-PASILLO_TOP-22, ZONA.y2];
+  for (let i=0;i<n;i++){
+    let tx = ZONA.x1 + 40 + Math.random()*(ZONA.x2-ZONA.x1-80) +
+      (p.estilo.cruzarCentro && Math.random() < 0.25 ? (Math.random()<0.5 ? 60 : -60) : 0);
+    // elección de banda: preferencia propia + variación (no siempre la misma fila)
+    const enBanda = p.estilo.perimetral ? Math.random() < 0.5 : Math.random() < 0.75;
+    if (enBanda){
+      const usaPref = Math.random() < 0.55;
+      const b = usaPref ? (p.estilo.prefBanda === 0 ? bandaTop : bandaBottom)
+        : (Math.random() < 0.5 ? bandaTop : bandaBottom);
+      var ty = b[0] + Math.random()*(b[1]-b[0]);
+    } else {
+      // atravesar el interior (cruza sobre el medio, rodeando islas)
+      var ty = ZONA.y1 + 40 + Math.random()*(ZONA.y2-ZONA.y1-80);
+    }
+    tx += (Math.random()-0.5)*36;   // deriva horizontal => nada de rectas perfectas
+    tx = Math.max(ZONA.x1+22, Math.min(ZONA.x2-22, tx));
+    // horizontal luego vertical; si un tramo pasa por una isla, se rodea por el borde de la isla
+    if (!segmentoLibre(px,py,tx,py)){
+      // ¿qué isla estorba? rodear por arriba o abajo de ESA isla
+      const isla = ISLAS.find(i => {
+        const r = islaRect(i);
+        return Math.min(px,tx) <= r.x2 && Math.max(px,tx) >= r.x1 && py >= r.y1-30 && py <= r.y2+30;
+      }) || ISLAS[0];
+      const r = islaRect(isla);
+      const margX = 14 + Math.random()*18, margY = 12 + Math.random()*12;   // rodeo propio de cada persona
+      const yy = (py < isla.y) ? r.y1 - margY : r.y2 + margY;
+      const xL = r.x1 - margX, xR = r.x2 + margX;
+      pts.push({x: xL, y: py});
+      pts.push({x: xL, y: yy});
+      pts.push({x: xR, y: yy});
+      if (yy === ty || segmentoLibre(xR, yy, tx, ty)){
+        pts.push({x: tx, y: ty});
+        py = ty; px = tx;
+      } else {
+        pts.push({x: xR, y: py});
+        px = xR; py = py;
+      }
+    } else {
+      pts.push({x:tx, y:py});
+      px = tx;
+      if (segmentoLibre(px,py,tx,ty)){
+        pts.push({x:tx, y:ty});
+        py = ty;
+      } else {
+        // tramo vertical bloqueado por una isla: rodear por el lateral de la isla
+        const isla = ISLAS.find(i => tx > i.x-44 && tx < i.x+44 && Math.min(py,ty) < i.y+28 && Math.max(py,ty) > i.y-28) || ISLAS[0];
+        const lado = (tx < isla.x) ? -1 : 1;
+        const sx = isla.x + lado*(48 + Math.random()*22);   // columna propia por persona
+        pts.push({x: sx, y: py});
+        pts.push({x: sx, y: ty});
+        pts.push({x: tx, y: ty});
+        px = tx; py = ty;
+      }
+    }
+  }
+  p.ruta = suavizarRuta(pts, p.x, p.y);
+}
+
+// ruta con rodeos de islas desde la posición actual hacia un punto
+function pathHacia(p, to){
+  const pts = [];
+  let px = p.x, py = p.y;
+  if (!segmentoLibre(px,py,to.x,py)){
+    // horizontal bloqueada por una isla: rodear por la banda de esa isla
+    const isla = ISLAS.find(i => {
+      const r = islaRect(i);
+      return Math.min(px,to.x) <= r.x2 && Math.max(px,to.x) >= r.x1 && py >= r.y1-20 && py <= r.y2+20;
+    }) || ISLAS[0];
+    const r = islaRect(isla);
+    const margX = 14 + Math.random()*18, margY = 12 + Math.random()*12;
+    const yy = (py < isla.y) ? r.y1 - margY : r.y2 + margY;
+    const xL = r.x1 - margX, xR = r.x2 + margX;
+    pts.push({x: xL, y: py}, {x: xL, y: yy}, {x: xR, y: yy}, {x: to.x, y: yy});
+    px = to.x; py = yy;
+  } else {
+    pts.push({x: to.x, y: py});
+    px = to.x;
+  }
+  if (!segmentoLibre(px,py,to.x,to.y)){
+    // vertical bloqueada: rodear por el lateral de la isla
+    const isla = ISLAS.find(i => to.x > i.x-44 && to.x < i.x+44 && Math.min(py,to.y) < i.y+28 && Math.max(py,to.y) > i.y-28) || ISLAS[0];
+    const lado = (to.x < isla.x) ? -1 : 1;
+    const sx = isla.x + lado*(48 + Math.random()*22);
+    pts.push({x: sx, y: py}, {x: sx, y: to.y}, {x: to.x, y: to.y});
+  } else {
+    pts.push({x: to.x, y: to.y});
+  }
+  return suavizarRuta(pts, p.x, p.y);
+}
+
+function crearPersona(perfilForzado){
+  const perfil = perfilForzado ? { nombre: perfilForzado } : rollPerfil();
+  const vueltasTot = rollTabla(VUELTAS_PERFIL[perfil.nombre]);
+  const nEst = rollTabla(NEST_PERFIL[perfil.nombre]);
+  const dests = elegirDestinos(perfil, nEst);
+  // entradas distribuidas a lo largo de las vueltas
+  const triggers = dests.map((d,i) => Math.max(1, Math.round(vueltasTot * (i+1) / (dests.length||1))));
+  const acceso = elegirAcceso();
+  const p = {
+    tipo: perfil.nombre,
+    dests, destIdx: 0,
+    triggers,
+    islasN: rollTabla(ISLAS_CAPS[perfil.nombre]),
+    vueltasTot,
+    vueltasRest: vueltasTot,
+    traveled: 0,
+    x: acceso.x, y: acceso.y,
+    speed: 1.2 + Math.random()*1.3,
+    ruta: null,
+    state: 'walking',
+    wakeAt: 0, destActual: null,
+    reanudar: 0, r: 4.5,
+    dentro: {},
+    islasVisitadas: {},
+    audita: auditas.includes(null) ? null : null
+  };
+  if (perfilForzado && auditas.length < 3){
+    p.audita = { n: auditas.length + 1 };
+    auditas.push(p);
+  }
+  planRutaLibre(p);
+  pulso(acceso.x, acceso.y);
+  estado.llegaron++;
+  estado.porAcceso[acceso.nombre] = (estado.porAcceso[acceso.nombre]||0)+1;
+  return p;
+}
+
+function reset(){
+  personas = [];
+  simTime = 0;
+  tiendas.forEach(t=>{ contadores[t.name]=0; t.dentro=0; t.entradas=0; });
+  bancas.forEach(b=>b.ocupantes=0);
+  ISLAS.forEach(i=>{ i.cont=0; });
+  estado.llegaron = 0; estado.salieron = 0; estado.porAcceso = {};
+  auditas = []; pulsos = [];
+  afluencia = parseInt(document.getElementById('afluencia').value) || 1800;
+  planPrograma();
+  armarContadores();
+  draw();
+}
+
+// ================= KPIs =================
+const LADOS = {};
+tiendas.forEach((t,i)=>{ LADOS[t.name] = (i % 2 === 0) ? 'panelIzq' : 'panelDer'; });
+function armarContadores(){
+  ['panelIzq','panelDer'].forEach(id=>document.getElementById(id).innerHTML='');
+  CON_ANTENA.forEach(t=>{
+    const kpi = document.createElement('div');
+    kpi.className = 'kpi' + (t.activada ? '' : ' off');
+    kpi.innerHTML = `
+      <div class="row"><span class="name">${t.name}</span>
+      <span class="value" id="cv-${t.name.replace(/\s/g,'_')}">${t.activada ? contadores[t.name] : '—'}</span></div>
+      <div class="giroTxt">${t.giro.nombre}</div>
+      <div class="status ${t.activada ? 'on' : ''}" id="kpiRow-${t.name.replace(/\s/g,'_')}">${t.activada ? `● ACTIVA · entradas: ${t.entradas}` : 'antena apagada'}</div>`;
+    document.getElementById(LADOS[t.name]).appendChild(kpi);
+  });
+  const tot = document.createElement('div');
+  tot.className = 'kpi';
+  tot.innerHTML = `<div class="row"><span class="name">📊 Llegadas a la plaza</span><span class="value" id="cv-LLEG">${estado.llegaron}</span></div>
+    <div class="status">salieron: <b id="cv-SAL">0</b> · pases contados: <b id="cv-TOT">${totalPases()}</b></div>
+    <div class="status" id="cv-ACCES" style="margin-top:2px;"></div>`;
+  document.getElementById('panelIzq').prepend(tot);
+  refreshTotales();
+}
+function refreshKpi(t){
+  const el = document.getElementById('cv-'+t.name.replace(/\s/g,'_'));
+  if (el) el.textContent = t.activada ? contadores[t.name] : '—';
+  const row = document.getElementById('kpiRow-'+t.name.replace(/\s/g,'_'));
+  if (row && t.activada) row.textContent = `● ACTIVA · entradas: ${t.entradas}`;
+  const totP = document.getElementById('cv-TOT');
+  if (totP) totP.textContent = totalPases();
+}
+function refreshTotales(){
+  const sal = document.getElementById('cv-SAL');
+  if (sal) sal.textContent = estado.salieron;
+  const leg = document.getElementById('cv-LLEG');
+  if (leg) leg.textContent = estado.llegaron;
+  const enPlaza = personas.filter(p=>p.state!=='inStore').length;
+  const enTiendas = personas.length - enPlaza;
+  document.getElementById('dentro').textContent = enPlaza + (enTiendas? ` (+${enTiendas} 🏬)` : '');
+    const btnA = document.getElementById('btnAudit');
+  if (btnA) btnA.textContent = `🔍 Auditar visita ( ${auditas.length}/3 )`;
+  const acc = document.getElementById('cv-ACCES');
+  if (acc) acc.innerHTML = ACCESOS.map(a=>{ const k=a.nombre==='Entrada 1'?'E1':a.nombre==='Entrada 2'?'E2':a.nombre==='Escalera 1'?'ESC1':'ESC2'; return k+': ↥'+(estado.porAcceso[a.nombre]||0)+' ↧'+(estado.salidasPorAcceso[a.nombre]||0); }).join(' · ');
+}
+function totalPases(){ return activas().reduce((a,t)=>a+contadores[t.name],0); }
+
+// ================= Dibujo: capa estática cacheada =================
+const offC = document.createElement('canvas');
+const offCtx = offC.getContext('2d');
+let cacheDpr = 2;
+let __firma = '';
+let staticDirty = false;      // marcar y regenerar 1 vez por frame (no 1 vez por mousemove)
+function invalidateStatic(){ staticDirty = true; }
+function renderStatic(){
+  const dims = W * cacheDpr, dimh = H * cacheDpr;
+  if (offC.width !== dims){ offC.width = dims; offC.height = dimh; }
+  offCtx.setTransform(cacheDpr, 0, 0, cacheDpr, 0, 0);
+  const C = offCtx;
+  C.fillStyle = PAL.plaza; C.fillRect(0,0,W,H);
+  C.fillStyle = PAL.pasillo;
+  C.fillRect(100, PASILLO_TOP, W-240, PASILLO_H);
+  // plaza central (solo pintado)
+  C.fillStyle = 'rgba(0,0,0,.10)';
+  C.fillRect(360, 235, 245, 170);
+  // zonas de detección
+  tiendas.forEach(t=>{
+    if (!t.activada) return;
+    const z = deteccionRect(t);
+    C.fillStyle = PAL.deteccion;
+    C.fillRect(z.x,z.y,z.w,z.h);
+  });
+  // islas
+  ISLAS.forEach(i=>{
+    // anillo de detección si la antena está activa (se pinta antes del puesto)
+    if (i.antena){
+      C.fillStyle = PAL.deteccion;
+      C.beginPath(); C.arc(i.x, i.y, RADIO_ISLA, 0, Math.PI*2); C.fill();
+      C.strokeStyle = 'rgba(44,174,121,.8)'; C.lineWidth = 2; C.stroke();
+    }
+    C.fillStyle = '#f5efe6';
+    C.beginPath();
+    C.moveTo(i.x-32,i.y-24); C.arcTo(i.x+38,i.y-24,i.x+38,i.y+24,6); C.arcTo(i.x+38,i.y+24,i.x-38,i.y+24,6);
+    C.arcTo(i.x-38,i.y+24,i.x-38,i.y-24,6); C.arcTo(i.x-38,i.y-24,i.x+38,i.y-24,6); C.closePath();
+    C.fill();
+    C.strokeStyle = i.antena ? PAL.antena : '#b85c8a'; C.lineWidth = i.antena ? 3 : 2; C.stroke();
+    C.fillStyle = i.antena ? '#1c6f4d' : '#7d3256'; C.font = '600 10px Cabin, Arial'; C.textAlign='center';
+    C.fillText(i.nombre, i.x, i.y+2);
+    if (i.giro){
+      C.globalAlpha = i.antena ? .95 : .55;
+      C.font = '400 8px Cabin, Arial';
+      let g = i.giro.nombre; if (g.length>14) g = g.slice(0,13)+'…';
+      C.fillText(g, i.x, i.y+14);
+      C.globalAlpha = 1;
+    }
+  });
+  // puertas y escaleras
+  ACCESOS.forEach(a=>{
+    if (a.tipo==='puerta'){
+      C.strokeStyle = '#c9a227'; C.lineWidth = 3;
+      C.strokeRect(a.x-16, a.y-14, 32, 28);
+      C.fillStyle = '#c9a227';
+      C.fillRect(a.x-16, a.y-14, 4, 28); C.fillRect(a.x+12, a.y-14, 4, 28);
+      C.font = '700 9px Arial'; C.textAlign='center'; C.fillStyle = '#c9a227';
+      C.fillText(a.nombre==='Entrada 1'?'E1':'E2', a.x, a.y+2);
+      C.font='700 8px Arial';
+      C.fillText('⇄', a.x-24, a.y-16);
+    } else {
+      C.fillStyle = '#7a8a99';
+      C.beginPath();
+      C.moveTo(a.x-20, a.y+10); C.lineTo(a.x-6, a.y-10); C.lineTo(a.x+6, a.y-10); C.lineTo(a.x+20, a.y+10);
+      C.closePath(); C.fill();
+      C.fillStyle = '#5c6b78';
+      for (let i2=0;i2<5;i2++){
+        C.fillRect(a.x-16+i2*7, a.y+7-i2*3.6, 5, 3);
+      }
+      C.fillStyle = '#fff'; C.font = '700 8px Arial'; C.textAlign='center';
+      C.fillText(a.nombre==='Escalera 1'?'ESC1':'ESC2', a.x, a.y+20);
+    }
+  });
+  // tiles de tiendas (lo que cambia poco): activada, nombre, giro
+  tiendas.forEach(t=>{
+    const isA = t.activada;
+    C.fillStyle = isA ? PAL.antena : PAL.tienda;
+    C.beginPath();
+    C.moveTo(t.x+4,t.y); C.arcTo(t.x+t.w,t.y,t.x+t.w,t.y+t.h,4); C.arcTo(t.x+t.w,t.y+t.h,t.x,t.y+t.h,4);
+    C.arcTo(t.x,t.y+t.h,t.x,t.y,4); C.arcTo(t.x,t.y,t.x+t.w,t.y,4); C.closePath();
+    C.fill();
+    C.lineWidth = 1.5;
+    C.strokeStyle = isA ? 'rgba(0,0,0,.15)' : PAL.tiendaBorder;
+    C.stroke();
+    C.fillStyle = (isA ? PAL.antenaTxt : PAL.tiendaTxt);
+    C.font = '600 11px Cabin, Arial'; C.textAlign='center';
+    C.fillText(t.name, t.x+t.w/2, t.y+t.h/2 - 6, t.w-10);
+    C.globalAlpha = isA ? .85 : .6;
+    C.font = '400 9px Cabin, Arial';
+    let g = t.giro.nombre; if (g.length>18) g = g.slice(0,17)+'…';
+    C.fillText(g, t.x+t.w/2, t.y+t.h/2 + 6, t.w-8);
+    C.globalAlpha = 1;
+  });
+}
+function draw(){
+  PAL = palette();
+  document.getElementById('swPersona').style.background = PAL.persona;
+  // si cambió alguna antena o giro, regenerar el cache
+  const firma = tiendas.map(t => (t.activada ? 1 : 0) + t.giro.nombre).join('|') + '#' + bancas.length +
+    '#' + ISLAS.map(i => (i.antena?1:0) + (i.giro?i.giro.nombre:'') + i.x.toFixed(0) + i.y.toFixed(0)).join(',');
+  if (firma !== __firma || staticDirty){ __firma = firma; staticDirty = false; renderStatic(); }
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,CV.width,CV.height);
+  ctx.drawImage(offC, 0, 0, offC.width, offC.height, 0, 0, CV.width, CV.height);
+  ctx.restore();
+  // dinámico 1: contadores de tiendas y gente adentro
+  // ATRACCIÓN es independiente de la antena: la gente entra igual con antena apagada
+  tiendas.forEach(t=>{
+    if (t.activada){
+      ctx.fillStyle = PAL.antenaTxt;
+      ctx.font = '700 13px Roboto, Arial'; ctx.textAlign='center';
+      ctx.fillText(contadores[t.name], t.x+t.w/2, t.y+t.h/2+22);
+    }
+    if (t.dentro>0){
+      // cabezas visibles dentro del local (hastita 6) — con antena on u off
+      const visibles = Math.min(t.dentro, 6);
+      for (let i2=0;i2<visibles;i2++){
+        const cx = t.x + 14 + i2*11, cy = t.y + t.h - 12;
+        ctx.beginPath(); ctx.arc(cx, cy, 3.4, 0, Math.PI*2);
+        ctx.fillStyle = t.activada ? 'rgba(255,255,255,.92)' : 'rgba(44,47,51,.65)';
+        ctx.fill();
+      }
+      ctx.font = '500 9px Roboto, Arial';
+      ctx.fillStyle = t.activada ? PAL.antenaTxt : PAL.tiendaTxt;
+      ctx.fillText('👥 '+t.dentro, t.x+t.w/2, t.y+t.h-2);
+    }
+  });
+  // dinámico 1.5: contador de islas con antena
+  ISLAS.forEach(i=>{
+    if (!i.antena) return;
+    ctx.fillStyle = PAL.antenaTxt;
+    ctx.font = '700 12px Roboto, Arial'; ctx.textAlign='center';
+    ctx.fillText(i.cont, i.x, i.y-30);
+  });
+  // dinámico 2: banca con ocupación (recalculada por fuente-verdad: no se queda pegada)
+  bancas.forEach(b => {
+    b.ocupantes = personas.reduce((n,p) => n + (p.detenteBanca === b ? 1 : 0), 0);
+  });
+  bancas.forEach(b=>{
+    ctx.fillStyle = '#8a6f4d';
+    roundRect(b.x-16, b.y-5, 32, 8, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.18)';
+    ctx.fillRect(b.x-16, b.y-9, 32, 3);
+    ctx.fillStyle = b.ocupantes > 0 ? '#5d4a33' : PAL.tiendaTxt;
+    ctx.font = '600 8px Roboto, Arial'; ctx.textAlign = 'center';
+    ctx.fillText(b.ocupantes + '/4', b.x, b.y-12);
+  });
+  // dinámico 3: personas
+  // auditadas SIEMPRE visibles: si están dentro de una tienda, quedan fijas sobre el frente del local
+  personas.forEach(p=>{
+    if (p.audita){
+      let ax = p.x, ay = p.y, dentro = false;
+      if (p.state === 'inStore' && p.destActual){
+        const t = p.destActual;
+        const z = deteccionRect(t);
+        ax = z.x + z.w/2; ay = z.y + z.h/2;
+        dentro = true;
+      }
+      ctx.beginPath(); ctx.arc(ax, ay, 7, 0, Math.PI*2);
+      ctx.fillStyle = '#7c1fa2'; ctx.fill();
+      ctx.strokeStyle = '#ffd400'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#7c1fa2';
+      ctx.beginPath(); ctx.arc(ax, ay-14, 9, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#ffd400'; ctx.font = '700 10px Roboto, Arial'; ctx.textAlign = 'center';
+      const etiqueta = 'A'+p.audita.n + (p.state==='inStore' ? ' 🏬' : (p.state==='exiting' ? ' 🚪' : ''));
+      ctx.fillText(etiqueta, ax, ay-10);
+      return;
+    }
+    if (p.state === 'inStore') return;
+    const sentada = p.detente === 'banca';
+    const parada = p.detente === 'isla';
+    ctx.beginPath(); ctx.arc(p.x, p.y, (sentada||parada) ? 6 : p.r, 0, Math.PI*2);
+    ctx.fillStyle = PAL.persona; ctx.fill();
+    ctx.strokeStyle = sentada ? '#8a6f4d' : (parada ? '#b85c8a' : PAL.personaBorde);
+    ctx.lineWidth = (sentada||parada) ? 3 : 1.5; ctx.stroke();
+  });
+
+  // pulsos de entrada/salida en accesos: anillo que se expande y se apaga
+  pulsos.forEach(pu => {
+    const r = 4 + pu.n * 1.6, alpha = Math.max(0, 1 - pu.n / 18);
+    ctx.beginPath(); ctx.arc(pu.x, pu.y, r, 0, Math.PI*2);
+    ctx.strokeStyle = `rgba(44,174,121,${alpha})`; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = `rgba(255,255,255,${alpha*0.7})`; ctx.lineWidth = 1; ctx.stroke();
+  });
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+// ================= Loop =================
+const ESCALA_X1 = 6;   // x1: 1 hora sim = 10 min reales
+let lastTs = null;
+function loop(ts){
+  requestAnimationFrame(loop);
+  if (!playing){ lastTs = null; draw(); return; }
+  if (lastTs === null) lastTs = ts;
+  let dt = ((ts - lastTs)/1000) * ESCALA_X1 * velocidad;
+  lastTs = ts;
+  // sub-pasos de a lo sumo 0.5 s sim: física estable a cualquier velocidad
+  while (dt > 0){
+    const sub = Math.min(dt, 0.5);
+    simTime += sub;
+    dt -= sub;
+    while (spawnQueue.length && spawnQueue[0] <= simTime){
+      if (personas.length >= MAX_PERSONAS) break;
+      spawnQueue.shift();
+      personas.push(crearPersona());
+    }
+    if (spawnQueue.length === 0) planPrograma();
+    personas.forEach(p => step(p, sub));
+    for (let i=personas.length-1;i>=0;i--){
+      if (personas[i].salio){
+        estado.salieron++;
+        const ai = auditas.indexOf(personas[i]);
+        if (ai >= 0) auditas.splice(ai, 1);
+        personas.splice(i,1);
+      }
+    }
+  }
+
+  pulsos.forEach(pu => pu.n++);
+  pulsos = pulsos.filter(pu => pu.n < 18);
+  const hh = Math.floor(simTime/3600), mm = Math.floor((simTime%3600)/60), ss = Math.floor(simTime%60);
+  document.getElementById('tiempo').textContent =
+    String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+  refreshTotales();
+  draw();
+}
+
+function step(p, dt){
+  if (p.state === 'inStore'){
+    if (simTime >= p.wakeAt){
+      const t = p.destActual;
+      t.dentro = Math.max(0, t.dentro-1);
+      refreshKpi(t);
+      p.destIdx++;
+      p.state = 'walking';
+      planRutaLibre(p);
+      if (p.destIdx >= p.dests.length){
+        // terminó sus visitas: completa las vueltas restantes de su perfil antes de salir
+        p.soloVuelta = true;
+      }
+    }
+    return;
+  }
+  if (simTime < p.reanudar) return;
+  if (p.detenteBanca){ p.detenteBanca.ocupantes--; p.detenteBanca = null; }
+  p.detente = null;
+
+  if (p.state === 'walking'){
+    // atracción de islas + bancas al pasar cerca
+    const islaYa = Object.keys(p.islasVisitadas).length;
+    const isla = islaYa < p.islasN
+      ? ISLAS.find(i => Math.abs(i.x-p.x) < 58 && Math.abs(i.y-p.y) < 66 && !p.islasVisitadas[i.tipo+i.nombre])
+      : null;
+    if (isla && Math.random() < isla.atraccion/100 * dt * 0.35){
+      p.islasVisitadas[isla.tipo+isla.nombre] = true;
+      p.detente = 'isla';
+      // permanencia LIVIANA: 25-50% del rango de la industria, tope 3-20 min
+      const giIsla = isla.giro;
+      if (giIsla){
+        const secs = (giIsla.r[0] + Math.random()*(giIsla.r[1]-giIsla.r[0])) * (0.25 + Math.random()*0.25) * 60;
+        p.reanudar = simTime + Math.min(Math.max(secs, 180), 1200);
+      } else {
+        p.reanudar = simTime + isla.pausa[0] + Math.random()*(isla.pausa[1]-isla.pausa[0]);
+      }
+      // pararse pegado a la esquina del puesto, del lado por el que llegó (sin cruzar)
+      const lado = (p.x < isla.x) ? -1 : 1;
+      const vert = (p.y < isla.y) ? -1 : 1;
+      if (Math.abs(p.x - isla.x) > Math.abs(p.y - isla.y)){
+        p.x = isla.x + lado*44; p.y = isla.y + vert*29;
+      } else {
+        p.y = isla.y + vert*29;
+      }
+      return;
+    }
+    // la banca es un lugar de descanso: se usa con antena on u off (si hay antena, el pase igual cuenta)
+    const b = bancas.find(b => b.ocupantes < 4 && Math.abs(b.x-p.x) < 20 && Math.abs(b.y-p.y) < 30);
+    if (b && Math.random() < 0.30){
+      p.detente = 'banca';
+      p.detenteBanca = b;
+      b.ocupantes++;
+      p.x = b.x - 14 + (b.ocupantes-1)*9; p.y = b.y;
+      p.reanudar = simTime + 60 + Math.random()*240; // sentada de 1 a 5 minutos
+      return;
+    }
+
+    // avance por ruta libre
+    if (!p.ruta || p.ruta.length === 0) planRutaLibre(p);
+    let dist = p.speed*dt;
+    while (dist>0 && p.ruta.length){
+      const tgt = p.ruta[0];
+      const dx = tgt.x-p.x, dy = tgt.y-p.y;
+      const d = Math.hypot(dx,dy);
+      if (d <= dist){ p.x=tgt.x; p.y=tgt.y; p.ruta.shift(); dist-=d; }
+      else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
+    }
+    // guardaría: nunca quedar parados encima de una isla (salida por el borde más cercano)
+    expulsarDeIslas(p, true);
+    // vueltas por distancia recorrida (1 vuelta = perímetro histórico)
+    p.traveled += (p.speed*dt);
+    p.lapsDone = Math.floor(p.traveled / LAP_DIST);
+    if (p.destIdx < p.dests.length && p.lapsDone >= p.triggers[p.destIdx]){
+      // toca entrar al próximo establecimiento de su lista
+      const t = p.dests[p.destIdx];
+      const z = deteccionRect(t);
+      p.state = 'toStore';
+      p.target = { x: z.x + z.w/2, y: z.y + z.h/2 };
+      p.ruta = pathHacia(p, p.target);
+    } else if (p.destIdx >= p.dests.length && p.lapsDone >= p.vueltasTot){
+      // completó el plan completo (visitas + vueltas): sale por su acceso
+      p.state = 'exiting';
+      p.exitAcceso = elegirAcceso();
+      // punto de llegada con dispersión propia (+-14 px) para no formar columna única
+      p.ruta = pathHacia(p, { x: p.exitAcceso.x + (Math.random()-0.5)*28, y: p.exitAcceso.y + (Math.random()-0.5)*28 });
+    }
+  }
+  else if (p.state === 'toStore'){
+    // avanza por la ruta con rodeos; al quedar vacía, llega directo al frente de la tienda
+    if (!p.ruta || p.ruta.length === 0) p.ruta = pathHacia(p, p.target);
+    let dist = p.speed*dt;
+    while (dist > 0 && p.ruta.length){
+      const tgt = p.ruta[0];
+      const dx = tgt.x-p.x, dy = tgt.y-p.y;
+      const d = Math.hypot(dx,dy);
+      if (d <= dist){ p.x = tgt.x; p.y = tgt.y; p.ruta.shift(); dist -= d; }
+      else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
+    }
+    expulsarDeIslas(p, false);
+    if (p.ruta.length === 0){
+      const t = p.dests[p.destIdx];
+      // si está en el frente (o el route se agotó pegado al frente), entra
+      t.entradas++; t.dentro++;
+      p.state = 'inStore';
+      const g = t.giro;
+      p.wakeAt = simTime + (g.r[0] + Math.random()*(g.r[1]-g.r[0]))*60;
+      p.destActual = t;
+      refreshKpi(t);
+      p.x = p.target.x; p.y = p.target.y;
+    }
+  }
+  else if (p.state === 'exiting'){
+    // salida más apurada (×2.5): recorre TODA la ruta hasta el acceso; nunca antes
+    if (!p.ruta || p.ruta.length === 0){
+      if (!p.exitAcceso){ p.salio = true; estado.salieron++; return; }
+      p.ruta = pathHacia(p, {x: p.exitAcceso.x, y: p.exitAcceso.y});
+      if (!p.ruta.length){ p.salio = true; estado.salieron++; pulso(p.exitAcceso.x, p.exitAcceso.y); return; }
+    }
+    let dist = p.speed*2.5*dt;
+    while (dist > 0 && p.ruta.length){
+      const tgt = p.ruta[0];
+      const dx = tgt.x-p.x, dy = tgt.y-p.y;
+      const d = Math.hypot(dx,dy);
+      if (d <= dist){ p.x = tgt.x; p.y = tgt.y; p.ruta.shift(); dist -= d; }
+      else { p.x += dx/d*dist; p.y += dy/d*dist; dist = 0; }
+    }
+    if (p.ruta.length === 0){
+      p.salio = true; estado.salieron++;
+      if (p.exitAcceso) estado.salidasPorAcceso[p.exitAcceso.nombre] = (estado.salidasPorAcceso[p.exitAcceso.nombre]||0) + 1;
+      pulso(p.exitAcceso.x, p.exitAcceso.y);   // el pulso SIEMPRE en el acceso real
+    }
+  }
+
+  // conteo por anillo de islas con antena (todo alrededor)
+  if (p.state !== 'inStore'){
+    ISLAS.forEach((i, ii) => {
+      if (!i.antena) return;
+      const key = 'I' + ii;
+      const dentroIsla = (p.state !== 'inStore') && (Math.hypot(p.x-i.x, p.y-i.y) < RADIO_ISLA);
+      if (dentroIsla && !p.dentro[key]){
+        i.cont++;
+      }
+      p.dentro[key] = dentroIsla;
+    });
+  }
+
+  // conteo por zona de detección
+  if (p.state !== 'inStore'){
+    activas().forEach(t=>{
+      const z = deteccionRect(t);
+      const adentro = (p.x >= z.x && p.x <= z.x+z.w && p.y >= z.y && p.y <= z.y+z.h);
+      if (adentro && !p.dentro[t.name]){
+        contadores[t.name]++;
+        refreshKpi(t);
+      }
+      p.dentro[t.name] = adentro;
+    });
+  }
+}
+
+// ================= Drag: mover islas y accesos =================
+let dragSel = null, dragMoved = false;
+function ptCanvas(e){
+  const rect = CV.getBoundingClientRect();
+  return { x: (e.clientX - rect.left) * W / rect.width, y: (e.clientY - rect.top) * H / rect.height };
+}
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+CV.addEventListener('mousedown', e=>{
+  const {x, y} = ptCanvas(e);
+  if (editarBloqueado()) return;   // con la sim corriendo no se mueve nada
+  // islas (por separado)
+  const isla = ISLAS.find(i => Math.abs(x-i.x) < 42 && Math.abs(y-i.y) < 26);
+  if (isla){ dragSel = { tipo:'isla', ref: isla, dx: x-isla.x, dy: y-isla.y, x0: x, y0: y }; dragMoved = false; e.preventDefault(); return; }
+  // bancas
+  const bn = bancas.find(b => Math.abs(x-b.x) < 20 && Math.abs(y-b.y) < 14);
+  if (bn){ dragSel = { tipo:'banca', ref: bn, dx: x-bn.x, dy: y-bn.y, x0: x, y0: y }; dragMoved = false; e.preventDefault(); return; }
+  // accesos: puertas y escaleras
+  const acc = ACCESOS.find(a => Math.abs(x-a.x) < (a.tipo==='puerta'?22:26) && Math.abs(y-a.y) < 20);
+  if (acc){ dragSel = { tipo:'acceso', ref: acc, dx: x-acc.x, dy: y-acc.y, x0: x, y0: y }; dragMoved = false; e.preventDefault(); return; }
+  dragSel = null;
+});
+CV.addEventListener('mousemove', e=>{
+  if (!dragSel) return;
+  const {x, y} = ptCanvas(e);
+  if (dragSel.tipo === 'banca'){
+    const nx = clamp(x - dragSel.dx, ZONA.x1+22, ZONA.x2-22);
+    const ny = clamp(y - dragSel.dy, ZONA.y1+20, ZONA.y2-20);
+    const delx = nx - dragSel.ref.x, dely = ny - dragSel.ref.y;
+    dragSel.ref.x = nx; dragSel.ref.y = ny;
+    // los sentados viajan con la banca
+    personas.forEach(p => { if (p.detenteBanca === dragSel.ref){ p.x += delx; p.y += dely; } });
+  } else if (dragSel.tipo === 'isla'){
+    dragSel.ref.x = clamp(x - dragSel.dx, 180, 780);
+    dragSel.ref.y = clamp(y - dragSel.dy, 175, 455);
+  } else {
+    const a = dragSel.ref;
+    if (a.tipo === 'puerta'){
+      // las puertas viven en los laterales izquierdo/derecho
+      a.x = (a.x < 480) ? clamp(x, 112, 150) : clamp(x, 810, 848);
+      a.y = clamp(y - dragSel.dy, 150, 480);
+    } else {
+      // escaleras: libres en el corredor
+      a.x = clamp(x - dragSel.dx, 115, 845);
+      a.y = clamp(y - dragSel.dy, 150, 480);
+    }
+  }
+  if (Math.hypot(x - dragSel.x0, y - dragSel.y0) > 4) dragMoved = true;
+  if (dragMoved && dragSel.tipo !== 'banca') invalidateStatic();  // bancas están en la capa dinámica
+  e.preventDefault();
+});
+window.addEventListener('mouseup', ()=>{ dragSel = null; });
+
+// ================= Modal =================
+const modal = document.getElementById('modal');
+let tiendaModal = null;
+let islaModal = null;
+let modoBanca = false;
+const modalI = document.getElementById('modalIsla');
+CV.addEventListener('click', e=>{
+  const {x, y} = ptCanvas(e);
+  if (dragMoved){ dragMoved = false; return; }   // era el fin de un arrastre, no un click
+  // bancas: click las quita; si el modo ➕ está activo, click en piso las agrega
+  if (editarBloqueado()) return;
+  const bi = bancas.findIndex(b => Math.abs(x-b.x) < 24 && Math.abs(y-b.y) < 16);
+  if (bi >= 0){
+    const b = bancas[bi];
+    // liberar sentados
+    personas.forEach(p => { if (p.detenteBanca === b){ p.detenteBanca = null; p.detente = null; p.reanudar = 0; } });
+    bancas.splice(bi, 1);
+    invalidateStatic();
+    return;
+  }
+  if (modoBanca){
+    if (x < ZONA.x1+20 || x > ZONA.x2-20 || y < ZONA.y1+20 || y > ZONA.y2-20) return;
+    let mejor = tiendas[0], dd = 1e9;
+    tiendas.forEach(t => { const d = Math.hypot(t.x+t.w/2-x, t.y+t.h/2-y); if (d < dd){ dd = d; mejor = t; } });
+    bancas.push({ x, y, tienda: mejor, ocupantes: 0 });
+    invalidateStatic();
+    return;
+  }
+  // isla (click corto sin arrastre, sin mover): modal giro + antena
+  const islaC = ISLAS.find(i => Math.abs(x-i.x) < 38 && Math.abs(y-i.y) < 24);
+  if (islaC){
+    islaModal = islaC;
+    document.getElementById('iNombre').textContent = islaC.nombre;
+    document.getElementById('iGiroActual').textContent = 'Industria actual: ' + (islaC.giro ? islaC.giro.nombre : '—');
+    const selI = document.getElementById('iSelect');
+    selI.disabled = editarBloqueado();
+    selI.innerHTML = GIROS_ISLA.map((g,i2)=>`<option value="${i2}" ${g===islaC.giro?'selected':''}>${g.nombre} · atracción ${g.atr}% · ${g.r[0]}-${g.r[1]} min</option>`).join('');
+    const ti = document.getElementById('iToggle');
+    ti.textContent = islaC.antena ? '🔴 Apagar antena' : '🟢 Activar antena';
+    modalI.classList.add('open');
+    return;
+  }
+  const t = tiendas.find(t => x>=t.x && x<=t.x+t.w && y>=t.y && y<=t.y+t.h);
+  if (!t) return;
+  tiendaModal = t;
+  document.getElementById('mName').textContent = t.name;
+  document.getElementById('mGiro').textContent = 'Giro actual: ' + t.giro.nombre;
+  const sel = document.getElementById('mSelect');
+  sel.disabled = editarBloqueado();
+  sel.innerHTML = GIROS.map((g,i)=>`<option value="${i}" ${g===t.giro?'selected':''}>${g.nombre} · atracción ${g.atr}% · ${g.r[0]}-${g.r[1]} min</option>`).join('');
+  document.getElementById('mToggleAntena').textContent = t.activada ? '🔴 Apagar antena' : '🟢 Activar antena';
+  modal.classList.add('open');
+});
+document.getElementById('mClose').addEventListener('click', ()=> modal.classList.remove('open'));
+document.getElementById('mSelect').addEventListener('change', e=>{
+  if (!tiendaModal || editarBloqueado()) return;
+  tiendaModal.giro = GIROS[+e.target.value];
+  document.getElementById('mGiro').textContent = 'Giro actual: ' + tiendaModal.giro.nombre;
+  armarContadores(); renderStatic(); draw();
+});
+document.getElementById('mToggleAntena').addEventListener('click', ()=>{
+  if (!tiendaModal) return;
+  tiendaModal.activada = !tiendaModal.activada;
+  document.getElementById('mToggleAntena').textContent = tiendaModal.activada ? '🔴 Apagar antena' : '🟢 Activar antena';
+  armarContadores(); renderStatic(); draw();
+});
+modal.addEventListener('click', e=>{ if (e.target===modal) modal.classList.remove('open'); });
+document.getElementById('iClose').addEventListener('click', ()=> modalI.classList.remove('open'));
+modalI.addEventListener('click', e=>{ if (e.target===modalI) modalI.classList.remove('open'); });
+document.getElementById('iSelect').addEventListener('change', e=>{
+  if (!islaModal || editarBloqueado()) return;
+  islaModal.giro = GIROS_ISLA[+e.target.value];
+  document.getElementById('iGiroActual').textContent = 'Industria actual: ' + islaC_label(islaModal);
+  draw();
+});
+document.getElementById('iToggle').addEventListener('click', ()=>{
+  if (!islaModal) return;
+  islaModal.antena = !islaModal.antena;
+  document.getElementById('iToggle').textContent = islaModal.antena ? '🔴 Apagar antena' : '🟢 Activar antena';
+  draw();
+});
+function islaC_label(i){ return i.giro ? i.giro.nombre : '—'; }
+
+// ================= Auditor =================
+const modalA = document.getElementById('modalAudit');
+document.getElementById('btnAudit').addEventListener('click', ()=>{
+  if (auditas.length >= 3) return;
+  modalA.classList.add('open');
+});
+document.getElementById('aClose').addEventListener('click', ()=> modalA.classList.remove('open'));
+document.getElementById('aAdd').addEventListener('click', ()=>{
+  if (auditas.length >= 3) return;
+  const perf = document.getElementById('aPerfil').value;
+  const p = crearPersona(perf);
+  personas.push(p);   // (llegada ya contada dentro de crearPersona)
+  draw();
+  modalA.classList.remove('open');
+});
+
+// ================= Controles =================
+document.getElementById('btnPlay').addEventListener('click', ()=>{
+  playing = !playing;
+  if (playing && spawnQueue.length === 0) planPrograma();
+  document.getElementById('btnPlay').textContent = playing ? '⏸ Pausa' : '▶ Play';
+});
+document.getElementById('velSlider').addEventListener('input', e=>{
+  velocidad = parseInt(e.target.value);
+  document.getElementById('velTxt').textContent = 'x'+velocidad;
+});
+document.getElementById('afluencia').addEventListener('change', ()=>{
+  afluencia = parseInt(document.getElementById('afluencia').value) || 1800;
+  planPrograma();
+});
+document.getElementById('btnReiniciar').addEventListener('click', ()=>{ reset(); });
+document.getElementById('btnBanca').addEventListener('click', function(){
+  modoBanca = !modoBanca;
+  this.style.background = modoBanca ? 'var(--getinGreen)' : 'var(--containerBackground)';
+  this.style.color = modoBanca ? '#fff' : 'var(--fontColor)';
+});
+document.getElementById('btnTodas').addEventListener('click', ()=>{
+  // si hay alguna tienda o isla con antena apagada → las prende todas; si no, apaga todas
+  const todasOn = tiendas.every(t=>t.activada) && ISLAS.every(i=>i.antena);
+  tiendas.forEach(t => t.activada = !todasOn);
+  ISLAS.forEach(i => i.antena = !todasOn);
+  armarContadores(); draw();
+});
+document.getElementById('btnTema').addEventListener('click', ()=>{
+  const root = document.documentElement;
+  const oscuro = root.getAttribute('data-theme') === 'dark';
+  root.setAttribute('data-theme', oscuro ? 'light' : 'dark');
+  document.getElementById('btnTema').textContent = oscuro ? '🌙 Modo oscuro' : '☀️ Modo claro';
+  PAL = palette(); renderStatic(); draw();
+});
+window.addEventListener('resize', fitCanvas);
+
+// ================= Init =================
+fitCanvas();
+reset();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
