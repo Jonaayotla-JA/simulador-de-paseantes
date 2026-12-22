@@ -838,10 +838,19 @@ function renderStatic(){
     let g = t.giro.nombre; if (g.length>18) g = g.slice(0,17)+'…';
     C.fillText(g, t.x+t.w/2, t.y+t.h/2 + 6, t.w-8);
     if (modoAtr && t.giro && t.giro.atr !== undefined){
+      // badge en la esquina superior derecha del tile (no pisa contador ni nombre)
       C.save();
-      C.font = '700 10px Cabin, Arial'; C.textAlign = 'center';
-      C.fillStyle = PAL ? PAL.pase : '#25a3ba';
-      C.fillText((Math.round(t.giro.atr*10)/10) + '%', t.x + t.w/2, t.y + t.h/2 + 20, t.w - 8);
+      const rot = (Math.round(t.giro.atr*10)/10) + '%';
+      C.font = '700 10px Cabin, Arial';
+      const bw = C.measureText(rot).width + 10;
+      C.shadowColor = 'rgba(0,0,0,0.25)'; C.shadowBlur = 3; C.shadowOffsetY = 1;
+      C.fillStyle = '#25a3ba';
+      C.beginPath();
+      C.roundRect(t.x + t.w - bw - 5, t.y + 4, bw, 15, 8);
+      C.fill();
+      C.shadowColor = 'transparent'; C.shadowBlur = 0; C.shadowOffsetY = 0;
+      C.fillStyle = '#ffffff'; C.textAlign = 'center'; C.textBaseline = 'middle';
+      C.fillText(rot, t.x + t.w - bw/2 - 5, t.y + 12);
       C.restore();
     }
     C.globalAlpha = 1;
