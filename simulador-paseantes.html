@@ -1035,7 +1035,7 @@ function step(p, dt){
     return;
   }
   if (simTime < p.reanudar) return;
-  if (p.detenteBanca){ p.detenteBanca.ocupantes--; p.detenteBanca = null; }
+  if (p.detenteBanca){ p.detenteBanca.ocupantes--; p.detenteBanca = null; p.sentadaEn = simTime; }
   p.detente = null;
 
   if (p.state === 'walking'){
@@ -1065,15 +1065,21 @@ function step(p, dt){
       }
       return;
     }
-    // la banca es un lugar de descanso: se usa con antena on u off (si hay antena, el pase igual cuenta)
-    const b = bancas.find(b => b.ocupantes < 4 && Math.abs(b.x-p.x) < 20 && Math.abs(b.y-p.y) < 30);
-    if (b && Math.random() < 0.30){
+    // la banca es un lugar de descanso: se usa con antena on u off (si hay antena, el pase igual cuenta).
+    // nadie vuelve a sentarse a los 30 segundos: descanso con intervalo minimo (6 min) para que
+    // las bancas respiren y el contador refleje la ocupación real
+    // descanso ONE per person: passes ~6 benches per visit, without a cap they would all sit
+    if (!p.descansoHecho){
+      const b = bancas.find(b => b.ocupantes < 4 && Math.abs(b.x-p.x) < 20 && Math.abs(b.y-p.y) < 30);
+      if (b && Math.random() < 0.0035){
       p.detente = 'banca';
       p.detenteBanca = b;
       b.ocupantes++;
+      p.descansoHecho = true;
       p.x = b.x - 14 + (b.ocupantes-1)*9; p.y = b.y;
       p.reanudar = simTime + 60 + Math.random()*240; // sentada de 1 a 5 minutos
       return;
+      }
     }
 
     // avance por ruta libre
